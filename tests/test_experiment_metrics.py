@@ -1,10 +1,12 @@
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from eagle.analysis.experiment_metrics import read_metrics
+from eagle.analysis.experiment_metrics import read_metrics, verified_semantic_protocol
 from eagle.evaluation.game_performance import GamePerformanceConfig
+from eagle.evaluation.semantic_signature import DATASET_SCHEMA_VERSION, _dataset_hash_core, _sha256_json
 from eagle.fixed_evaluation import SCHEMA_VERSION as FIXED_SCHEMA
 from eagle.final_test import FINAL_TEST_SCHEMA_VERSION
 from eagle.run_artifacts import GENERATION_SCHEMA_VERSION
@@ -59,6 +61,35 @@ class ExperimentMetricsTests(unittest.TestCase):
         semantic = points["diversity", "mean"]
         self.assertEqual(semantic["coverage"]["comparable_pair_count"], 1)
         self.assertEqual(result["protocols"][semantic["protocol"]]["probe_ids"], ["map:opening:p0"])
+
+    def test_semantic_probe_identity_uses_verified_state_bytes(self):
+        def fixture(seed):
+            dataset = f"seed-{seed}-probes"
+            probes = []
+            for index in range(9):
+                name = f"state-{index}.json"
+                self.write(f"{dataset}/{name}", {"tick": index})
+                state = self.root / dataset / name
+                probes.append({"probe_id": f"probe-{index}", "state_path": name,
+                               "state_sha256": hashlib.sha256(state.read_bytes()).hexdigest()})
+            manifest = {
+                "schema_version": DATASET_SCHEMA_VERSION, "specification_sha256": self.hash,
+                "dataset_id": dataset, "random_seed": seed, "normalization_version": "action-v1",
+                "probes": probes, "probe_source_sha256": self.hash,
+                "runtime_sources": {"src/rts/RandomSource.java": self.hash},
+            }
+            manifest["dataset_sha256"] = _sha256_json(_dataset_hash_core(manifest))
+            self.write(f"{dataset}/manifest.json", manifest)
+            return {**{k: manifest[k] for k in ("dataset_id", "dataset_sha256", "normalization_version")},
+                    "probe_ids": [p["probe_id"] for p in probes], "definition": "probe-v1", "distance": "normalized Hamming"}
+
+        first, second = fixture(8), fixture(9)
+        self.assertNotEqual(first["dataset_sha256"], second["dataset_sha256"])
+        verified = verified_semantic_protocol(self.root, first)
+        self.assertIsNotNone(verified)
+        self.assertEqual(verified, verified_semantic_protocol(self.root, second))
+        self.write("seed-9-probes/state-0.json", {"tick": 999})
+        self.assertIsNone(verified_semantic_protocol(self.root, second))
 
     def test_fixed_population_coverage_and_conflicting_retries(self):
         def fixture(scores):

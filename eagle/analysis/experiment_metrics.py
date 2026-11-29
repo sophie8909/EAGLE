@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from eagle.evaluation.semantic_signature import _validate_dataset
 from eagle.final_test import SUPPORTED_FINAL_TEST_SCHEMA_VERSIONS
 from eagle.fixed_evaluation import SCHEMA_VERSION as FIXED_SCHEMA
 from eagle.run_artifacts import GENERATION_SCHEMA_VERSION
@@ -169,6 +170,40 @@ def _semantic_protocol(population):
     }
 
 
+def verified_semantic_protocol(state_root: Path, recorded: dict) -> dict | None:
+    """Identify the actual ordered probe inputs when their source files are available."""
+    dataset_id = recorded.get("dataset_id")
+    if not _safe_id(dataset_id):
+        return None
+    dataset = state_root / dataset_id
+    try:
+        manifest = _json_object(dataset / "manifest.json")
+        if any(manifest.get(key) != recorded.get(key) for key in (
+            "dataset_id", "dataset_sha256", "normalization_version",
+        )):
+            return None
+        probes = _items(manifest.get("probes"))
+        if len(probes) != 9:
+            return None
+        _validate_dataset(dataset, manifest, expected_specification_hash=manifest["specification_sha256"])
+        names = [probe["probe_id"] for probe in probes]
+        if names != recorded["probe_ids"]:
+            return None
+        runtime_sources = _object(manifest["runtime_sources"])
+        if not _digest(manifest["probe_source_sha256"]) or not runtime_sources or not all(
+            _safe_relative(path) and _digest(digest) for path, digest in runtime_sources.items()
+        ):
+            return None
+    except (KeyError, OSError, TypeError, ValueError):
+        return None
+    return {
+        "definition": recorded["definition"], "distance": recorded["distance"],
+        "normalization_version": recorded["normalization_version"], "probe_ids": names,
+        "probe_state_sha256": [probe["state_sha256"] for probe in probes],
+        "probe_source_sha256": manifest["probe_source_sha256"], "runtime_sources": runtime_sources,
+    }
+
+
 def _opponent_rows(summary, generation, source, protocol):
     for opponent, maps in _object(summary.get("table")).items():
         if not _safe_id(opponent) or not isinstance(maps, dict) or not maps:
@@ -293,6 +328,9 @@ class _RunMetrics:
             config = {}
             self.issues.append("Resolved config is unreadable")
         evaluation = _object(config.get("evaluation"))
+        state_root = _object(evaluation.get("semantic_probes")).get("state_root")
+        state_root = Path(state_root) if isinstance(state_root, str) and state_root else None
+        verified_probes = {}
         is_self_play = evaluation.get("mode") == "self_play" or config.get("evaluation_mode") == "self_play"
         refresh = evaluation.get("self_play_refresh_interval")
         scoring = _portable_scoring(config)
@@ -349,13 +387,23 @@ class _RunMetrics:
                     )
             semantic = _object(metrics.get("semantic_distance") or snapshot.get("semantic_distances"))
             if any(_number(semantic.get(key)) for key in ("mean", "minimum", "maximum")):
-                protocol = self.protocol(_semantic_protocol(population))
+                recorded = _semantic_protocol(population)
+                provenance = {}
+                if recorded is not None and state_root is not None:
+                    identity = (recorded["dataset_id"], recorded["dataset_sha256"],
+                                recorded["normalization_version"], tuple(recorded["probe_ids"]))
+                    if identity not in verified_probes:
+                        verified_probes[identity] = verified_semantic_protocol(state_root, recorded)
+                    if verified_probes[identity] is not None:
+                        provenance = {key: recorded[key] for key in ("dataset_id", "dataset_sha256")}
+                        recorded = verified_probes[identity]
+                protocol = self.protocol(recorded)
                 for statistic in ("mean", "minimum", "maximum"):
                     self.point(
                         "diversity", statistic, generation, semantic.get(statistic), source, protocol=protocol,
                         coverage={key: semantic.get(key) for key in (
                             "pair_count", "comparable_pair_count", "unavailable_pair_count",
-                        )},
+                        )}, **provenance,
                     )
             niche = _object(metrics.get("strategy_diversity"))
             if niche:

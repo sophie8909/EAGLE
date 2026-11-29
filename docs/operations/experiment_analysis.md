@@ -64,8 +64,10 @@ The analysis API's fixed cohort option uses seeds with observations at every obs
 in the selected range. Changing opponents affect the interpretation of self-play
 scores. The default fixed-benchmark population mean requires complete coverage
 of the committed population at the checkpoint. Representative and population-best
-views use distinct selection rules. Diversity curves require compatible metric
-definitions.
+views use distinct selection rules. Diversity curves use the verified ordered
+probe-state hashes, probe code, and normalization when the dataset files are
+available. The source dataset IDs remain in the point records. Without the files,
+the analysis uses the recorded dataset identity.
 
 The analysis API's paired mode uses common seeds and a common observed generation horizon. Deltas
 subtract the baseline value for the same seed and generation. Final-test endpoints

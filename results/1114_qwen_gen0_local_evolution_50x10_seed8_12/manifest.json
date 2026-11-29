@@ -9,11 +9,54 @@
     "fixed_coverage": "fixed_coverage.csv",
     "self_play": "self_play.png",
     "fixed": "fixed.png",
-    "diversity": "1114-diversity.png",
+    "diversity": "diversity.png",
     "convergence": "1114-convergence.png",
     "final_benchmark": "1114-final-benchmark.png",
     "runtime": "1114-runtime.png",
     "timing_summary": "timing-summary.json"
+  },
+  "tables": {
+    "points": {
+      "sha256": "a552ef38ec31013a40f5985ccf751dd56620ac815e3541a04fab51593ae9dc01",
+      "types": {
+        "birth_generation": "integer",
+        "context_generation": "integer",
+        "coverage": "json",
+        "fallback": "boolean",
+        "generation": "integer",
+        "requested_generation": "integer",
+        "seed": "integer",
+        "value": "number"
+      }
+    },
+    "opponents": {
+      "sha256": "89cd3924b29af45c4d99703d5d118cef6a64a941940f638272d7030e56542aa4",
+      "types": {
+        "counted": "integer",
+        "draws": "integer",
+        "errors": "integer",
+        "faults": "integer",
+        "generation": "integer",
+        "losses": "integer",
+        "mean_match_score": "number",
+        "mean_seed_win_rate": "number",
+        "opponent_fault_contained": "integer",
+        "opponent_fault_recovered": "integer",
+        "score_count": "integer",
+        "seed": "integer",
+        "seeds": "json",
+        "win_rate": "number",
+        "wins": "integer"
+      }
+    },
+    "fixed_coverage": {
+      "sha256": "71d0e089ebb32f231b9d6d77683b3400e83d2e488b39656736afe1550c236148",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "seed": "integer"
+      }
+    }
   },
   "dashboard": {
     "selected": [
@@ -169,24 +212,6 @@
         ],
         "rounds_per_map": 3,
         "swap_player_sides": true
-      },
-      "6ac9026641cee3f82610d3111df31b3b0194f2b199969073c4b14cf82b2fe054": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-5f4f6136b8578e63",
-        "dataset_sha256": "7466822a5e980b24fdc0c3d648dc2d1849be44ae4d5c48bc8601e3c7332b04d7",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
       },
       "5e258946898490383e9283157a4d8d64770b3661385a66a244a03deec9a9d425": {
         "definition": "eagle-generation-metrics-v1 strategy_diversity"
@@ -423,11 +448,9 @@
         "worker_rush_source_sha256": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
         "match_timeout_seconds": 120.0
       },
-      "87daab4e26511bdd5ea59e832db86ef7595e774af0a5ff67222565d82a3c1af9": {
+      "79a1d112b96d3978ed872b114eaff29e46dc175da4990a579e24d11a6a19a96e": {
         "definition": "eagle-semantic-distance-pair-v1",
         "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-90ddae9654dae793",
-        "dataset_sha256": "eddef94b0ee3c6a2147f868688bd81b485ad00a3c2f94975bf3e3226c7e129b8",
         "normalization_version": "microrts-player-action-v1",
         "probe_ids": [
           "map_1_basesWorkers8x8:early:p0",
@@ -439,61 +462,31 @@
           "map_3_basesWorkers24x24:early:p0",
           "map_3_basesWorkers24x24:mid:p0",
           "map_3_basesWorkers24x24:late:p0"
-        ]
-      },
-      "4428f75d19d2e9abc064a7488f6e2c907c26accaa92a951b1bf66292edf3fec7": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-521b8446d29495d2",
-        "dataset_sha256": "255bca8b3c6b8414034dab2b00bf5f4f866fb39701b30fe10b46fa3254ab0110",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
-      },
-      "514de2819f5e48ec69bc5be7b3d59195b57c22319a25b725d47511876b9fa189": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-647909c24f554ae5",
-        "dataset_sha256": "a405f9d429a1a6cc953889265836e7fe9b7c2b59125b3a83b383a70012f38549",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
-      },
-      "bf168064621537a45b962533bf1c97a3c81148bddbb1a8eb558e06dbb58ed508": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-d1f21089ac4baf6c",
-        "dataset_sha256": "4be77dd35cbc07deaf461a9e81494112daaf8bcff998b2d6f277746e085df2b2",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
+        ],
+        "probe_source_sha256": "0ba22ef9dc7e72c8b8d99085426a78425305480dfd0dd3772138e0ec1dd52915",
+        "probe_state_sha256": [
+          "40ac5b9f061b21cd1d1317dd8b027f10d2406f6bf9be2db04dad1ecc612d442a",
+          "2546ca28df85d40d21f99fc0ef7cb372bebab05ed732d7ee29339352aeedeffd",
+          "a25186376b56f56e663171a0f5959870a9bb5e045ab1ab6e0fae9eced033057f",
+          "fda2e958a240e33ee0e1c890fa9096dc9f6d0cf6b1d589bfce63354dfa2925c1",
+          "3fe3c6043241c5938930e42bae751666ea3e0d4146bd3532fbcbbc29cfd8b9de",
+          "251193512e831154be238f43c8253c425cf34e281516d96b2a2ca818d4e94a3e",
+          "fe962545eba70817421f5d2d29a6d76e3cb7c07027f378bc77b527ab5ba2514b",
+          "b9007efd0ee3506aedf0be5da664b5b6f00bb3a2a8c272ad67a3d8f6689289e2",
+          "2ac3289f5482afa15e7bdce4dd2e19431af3dd6df41d11d139bb10c99acc4e23"
+        ],
+        "runtime_sources": {
+          "src/ai/RandomBiasedAI.java": "397b6c5a5cf42319ee591bf3dabf9c44dc54976ba05e95bb903d9be3b0c644c1",
+          "src/ai/abstraction/AbstractionLayerAI.java": "f12c7ac1c0c2cd84da350d539f6cd51b5acb374495018245cd07c3676f2f0038",
+          "src/ai/abstraction/HeavyRush.java": "96d0b123c0863efc6d0c827ac21efbf6e0a7ff5849d9a28009f8c75124898bd7",
+          "src/ai/abstraction/LightRush.java": "f9e103ec0437f753649a9050dd0c067f2ad4ee0065cddaf12afbcbd3bd87da60",
+          "src/ai/abstraction/WorkerRush.java": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
+          "src/rts/GameState.java": "33000ba4416e31d609cdd786262ac2b6d91df65edad75fe7907a9383b15ad62f",
+          "src/rts/PlayerActionGenerator.java": "2d4396c489fdb3522327c6300350edb9af34a8445d955469baf19d7237062853",
+          "src/rts/RandomSource.java": "63bb6f99a59990c4f238b011ee9e12455bbdcb236be25424d0568cc72037fb67",
+          "src/rts/UnitAction.java": "fa66a953f582010e3616bf4ff3dec98e0dcfb459947d3431f0e086e2d8df8463",
+          "src/util/Sampler.java": "79c9f11a72f92f15e42d9bc98fe8b6d9eb92768868d5b1a1e9387a2aba277706"
+        }
       }
     },
     "issues": [],
@@ -519,48 +512,5 @@
   "filters": {
     "include_all_seeds": true
   },
-  "display_name": "10 Qwen 初始＋純 EA",
-  "tables": {
-    "points": {
-      "sha256": "11269d35c28263f7dcbbd736ce5e13e3cffac8b6fb38cbeb832ec6c1ec22ad65",
-      "types": {
-        "birth_generation": "integer",
-        "context_generation": "integer",
-        "coverage": "json",
-        "fallback": "boolean",
-        "generation": "integer",
-        "requested_generation": "integer",
-        "seed": "integer",
-        "value": "number"
-      }
-    },
-    "opponents": {
-      "sha256": "89cd3924b29af45c4d99703d5d118cef6a64a941940f638272d7030e56542aa4",
-      "types": {
-        "counted": "integer",
-        "draws": "integer",
-        "errors": "integer",
-        "faults": "integer",
-        "generation": "integer",
-        "losses": "integer",
-        "mean_match_score": "number",
-        "mean_seed_win_rate": "number",
-        "opponent_fault_contained": "integer",
-        "opponent_fault_recovered": "integer",
-        "score_count": "integer",
-        "seed": "integer",
-        "seeds": "json",
-        "win_rate": "number",
-        "wins": "integer"
-      }
-    },
-    "fixed_coverage": {
-      "sha256": "71d0e089ebb32f231b9d6d77683b3400e83d2e488b39656736afe1550c236148",
-      "types": {
-        "coverage": "json",
-        "generation": "integer",
-        "seed": "integer"
-      }
-    }
-  }
+  "display_name": "10 Qwen 初始＋純 EA"
 }
