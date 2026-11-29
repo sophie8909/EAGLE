@@ -4,17 +4,16 @@
 
 | 結果包 | 完成範圍 | 每 seed 終測場次 |
 | --- | --- | ---: |
-| [第 78 頁 Original](slide78_original_1gpt_9local_seed10_12/) | Seeds 10–12，G50 | 600 |
-| [第 78 頁 Diversity control](slide78_diversity_control_1gpt_9local_seed10_12/) | Seeds 10–12，G50；seed 11 採修復版 | 600 |
+| [Original](original_1gpt_9local_seed8_12/) | Seeds 8–12，G50 | 600 |
+| [Diversity control](diversity_control_1gpt_9local_seed8_12/) | Seeds 8–12，G50；seed 11 採修復版 | 600 |
 | [1114｜10 Qwen 初始＋純 EA](1114_qwen_gen0_local_evolution_50x10_seed8_12/) | Seeds 8–12，G50；seed 8 採 11/21 WSL 重跑 | 600 |
 | [1122｜1 GPT＋9 Qwen 初始＋純 EA](1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/) | Seeds 8–12，G50；seed 8 採 11/23 完整重跑 | 300 |
 | [單一 GPT baseline](gpt_baseline_gen0/) | Seed 8，G0 | 600 |
-| [歷史 G100｜10 GPT 對 1 GPT＋9 local](g100_gpt_initialization_comparison/) | Seeds 8–10，代表個體固定評估曲線及終測 | 600 |
-| [歷史 1108 G50｜10 GPT 對 1 GPT＋9 local](1108_gpt_vs_local_50x10_seed8_9/) | Seeds 8–9，搜尋與固定評估曲線及終測勝和敗 | 600 |
-| [歷史 1111｜Diversity control](1111_diversity_control_seed8_9/) | Seeds 8–9，G50 搜尋最佳分數及終測勝和敗 | 600 |
-| [歷史 1030｜純 local EA](1030_local_evolution_g100/) | Seeds 8–10，原報告保存的 G0、G100 指標 | 600 |
+| [GPT 初始化比較 · G100](g100_gpt_initialization_comparison/) | Seeds 8–10，代表個體固定評估曲線及終測 | 600 |
+| [10 GPT 初始 · G50](1108_gpt_vs_local_50x10_seed8_9/) | Seeds 8–9，搜尋與固定評估曲線及終測勝和敗 | 600 |
+| [純 local EA · G100](1030_local_evolution_g100/) | Seeds 8–10，原報告保存的 G0、G100 指標 | 600 |
 
-歷史結果包依據已保存的 CSV 與報告。逐對手資料和執行環境指紋依來源保留，缺項會在 GUI 顯示。更早的摘要與實驗設定見 [實驗總索引](../reports/experiments_index.md)。
+Original 和 Diversity control 各有 seeds 8–12 的終測勝和敗。兩組的終測平均分數與逐 seed 對手明細涵蓋 seeds 10–12。Diversity control 的跨世代固定評估也涵蓋 seeds 10–12。各 seed 沿用資料來源記錄的評估協定，GUI 按協定彙總。實驗與來源見 [實驗總索引](../reports/experiments_index.md)。
 
 | 檔案 | 內容 |
 | --- | --- |

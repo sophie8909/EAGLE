@@ -1,6 +1,6 @@
 {
   "schema_version": "eagle-experiment-results-v2",
-  "experiment": "slide78_diversity_control_1gpt_9local_seed10_12",
+  "experiment": "diversity_control_1gpt_9local_seed8_12",
   "files": {
     "points": "points.csv",
     "aggregates": "aggregates.csv",
@@ -13,7 +13,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "dfdc1a45de009af937d14b34f705024dda4485422d93f1e235c6bce2b1201b41",
+      "sha256": "7196049fa30c0a29fc2e2bb665daec4f954904f4a0ab1ddf52efb1ff2c1a09f1",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -26,7 +26,7 @@
       }
     },
     "opponents": {
-      "sha256": "b7e6944a95eae5c108a8d266805dc19f3e23f8cf95fc69bc53400f2d02eb0bee",
+      "sha256": "c13f5939a3b8129ab225c55acd9621f75c6316c69ca0a468c81afc51ed76e752",
       "types": {
         "counted": "integer",
         "draws": "integer",
@@ -46,7 +46,7 @@
       }
     },
     "fixed_coverage": {
-      "sha256": "aee4cb7e64259f60958a3b950f9b307c982b579e2b979246fe49265b5a68e788",
+      "sha256": "15c6c40ebecdf6c88cee742aaaae479bb70af6128ad295e77bbcc3e251c26524",
       "types": {
         "coverage": "json",
         "generation": "integer",
@@ -57,8 +57,44 @@
   "dashboard": {
     "selected": [
       {
-        "experiment": "slide78_diversity_control_1gpt_9local_seed10_12",
-        "treatment": "slide78_diversity_control_1gpt_9local_seed10_12",
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
+        "label": "Diversity control",
+        "seed": 8,
+        "run_id": "20261111_131257_292954",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": false,
+          "final": true
+        }
+      },
+      {
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
+        "label": "Diversity control",
+        "seed": 9,
+        "run_id": "20261112_011300_617215",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": false,
+          "final": true
+        }
+      },
+      {
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
         "label": "Diversity control",
         "seed": 10,
         "run_id": "20261125_123326_193861",
@@ -74,8 +110,8 @@
         }
       },
       {
-        "experiment": "slide78_diversity_control_1gpt_9local_seed10_12",
-        "treatment": "slide78_diversity_control_1gpt_9local_seed10_12",
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
         "label": "Diversity control",
         "seed": 11,
         "run_id": "20261126_012842_240429",
@@ -91,8 +127,8 @@
         }
       },
       {
-        "experiment": "slide78_diversity_control_1gpt_9local_seed10_12",
-        "treatment": "slide78_diversity_control_1gpt_9local_seed10_12",
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
         "label": "Diversity control",
         "seed": 12,
         "run_id": "20261127_131914_414762",
@@ -110,19 +146,21 @@
     ],
     "treatments": [
       {
-        "experiment": "slide78_diversity_control_1gpt_9local_seed10_12",
-        "treatment": "slide78_diversity_control_1gpt_9local_seed10_12",
+        "experiment": "diversity_control_1gpt_9local_seed8_12",
+        "treatment": "diversity_control_1gpt_9local_seed8_12",
         "label": "Diversity control",
         "expected_seeds": [
+          8,
+          9,
           10,
           11,
           12
         ],
         "comparison": {
           "name": "Diversity control",
-          "short_name": "第 78 頁 · Diversity control",
+          "short_name": "Diversity control",
           "chart_name": "Diversity control",
-          "id": "1_gpt_9_local_description__game_performance_plus_diversity_per_generation__local_ea__no__no_reflection__f674a580f0",
+          "id": "diversity_control_1gpt_9local_seed8_12",
           "initialization_group": "1 GPT + 本地初始",
           "evolution": "本地演化（無 LLM）",
           "local_llm_evolution": "no",
@@ -925,17 +963,19 @@
         },
         "worker_rush_source_sha256": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
         "match_timeout_seconds": 120.0
+      },
+      "1111_diversity_control_seed8_9-self_play-reported": {
+        "definition": "Historical self_play metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1111_diversity_control_seed8_9-final-reported": {
+        "definition": "Historical final metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
       }
     },
     "issues": [
-      "diversity/maximum: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
-      "diversity/mean: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
-      "diversity/minimum: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
-      "final/score: incompatible recorded definitions differ in microrts_identity.",
-      "final/win_rate: incompatible recorded definitions differ in microrts_identity.",
-      "fixed/best: incompatible recorded definitions differ in microrts_identity.",
-      "fixed/mean: incompatible recorded definitions differ in microrts_identity.",
-      "fixed/representative: incompatible recorded definitions differ in microrts_identity."
+      "Seeds 8–9 有 G50 搜尋最佳分數與終測勝和敗。跨世代固定評估、終測平均分數與逐 seed 的對手明細僅有 seeds 10–12。",
+      "Seed 11 採 Harvest 修復結果。"
     ],
     "fixed_opponents": [
       "allinbot",
@@ -959,5 +999,5 @@
   "filters": {
     "include_all_seeds": true
   },
-  "display_name": "第 78 頁 · Diversity control · Seeds 10–12"
+  "display_name": "Diversity control"
 }

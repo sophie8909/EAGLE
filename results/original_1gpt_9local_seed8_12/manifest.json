@@ -1,6 +1,6 @@
 {
   "schema_version": "eagle-experiment-results-v2",
-  "experiment": "slide78_original_1gpt_9local_seed10_12",
+  "experiment": "original_1gpt_9local_seed8_12",
   "files": {
     "points": "points.csv",
     "aggregates": "aggregates.csv",
@@ -13,7 +13,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "7ac0474a30d8489b7863bf8cbfe9cafac0725fc45dcbca517e0d2a6c974a4280",
+      "sha256": "122b857586500ffa321146065726db1d96436cf14a17ac0b1d0c82c162a9e41e",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -26,7 +26,7 @@
       }
     },
     "opponents": {
-      "sha256": "18a801a626a56e2d35a54938dea6eb9eac4a302f79d0457dca46405d05f5fe4b",
+      "sha256": "2fc5570279ec8ed99489ddbd5613c4c89f88a42a639c93a8f31e099d814512e4",
       "types": {
         "counted": "integer",
         "draws": "integer",
@@ -46,7 +46,7 @@
       }
     },
     "fixed_coverage": {
-      "sha256": "bb340a98e9a111e80e41980ec7ca6e847ef95240fce8909f37493038a7b5b7cb",
+      "sha256": "0e5e4e1942bfdfcf9231e3abed0ca131754823caa16ae994d6d71bb689f573e4",
       "types": {
         "coverage": "json",
         "generation": "integer",
@@ -57,8 +57,44 @@
   "dashboard": {
     "selected": [
       {
-        "experiment": "slide78_original_1gpt_9local_seed10_12",
-        "treatment": "slide78_original_1gpt_9local_seed10_12",
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
+        "label": "Original",
+        "seed": 8,
+        "run_id": "20261109_072720_479146",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        }
+      },
+      {
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
+        "label": "Original",
+        "seed": 9,
+        "run_id": "20261109_150205_472817",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        }
+      },
+      {
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
         "label": "Original",
         "seed": 10,
         "run_id": "20261128_023707_017744",
@@ -74,8 +110,8 @@
         }
       },
       {
-        "experiment": "slide78_original_1gpt_9local_seed10_12",
-        "treatment": "slide78_original_1gpt_9local_seed10_12",
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
         "label": "Original",
         "seed": 11,
         "run_id": "20261128_140038_130309",
@@ -91,8 +127,8 @@
         }
       },
       {
-        "experiment": "slide78_original_1gpt_9local_seed10_12",
-        "treatment": "slide78_original_1gpt_9local_seed10_12",
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
         "label": "Original",
         "seed": 12,
         "run_id": "20261129_013720_566473",
@@ -110,19 +146,21 @@
     ],
     "treatments": [
       {
-        "experiment": "slide78_original_1gpt_9local_seed10_12",
-        "treatment": "slide78_original_1gpt_9local_seed10_12",
+        "experiment": "original_1gpt_9local_seed8_12",
+        "treatment": "original_1gpt_9local_seed8_12",
         "label": "Original",
         "expected_seeds": [
+          8,
+          9,
           10,
           11,
           12
         ],
         "comparison": {
           "name": "Original",
-          "short_name": "第 78 頁 · Original",
+          "short_name": "Original",
           "chart_name": "Original",
-          "id": "1_gpt_9_local_description__game_performance_plus_diversity_per_generation__local_ea__no__no_reflection__f674a580f0",
+          "id": "original_1gpt_9local_seed8_12",
           "initialization_group": "1 GPT + 本地初始",
           "evolution": "本地演化（無 LLM）",
           "local_llm_evolution": "no",
@@ -461,12 +499,22 @@
           "map_3_basesWorkers24x24:mid:p0",
           "map_3_basesWorkers24x24:late:p0"
         ]
+      },
+      "1108_gpt_vs_local_50x10_seed8_9-self_play-reported": {
+        "definition": "Historical self_play metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1108_gpt_vs_local_50x10_seed8_9-fixed-reported": {
+        "definition": "Historical fixed metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1108_gpt_vs_local_50x10_seed8_9-final-reported": {
+        "definition": "Historical final metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
       }
     },
     "issues": [
-      "diversity/maximum: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
-      "diversity/mean: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
-      "diversity/minimum: incompatible recorded definitions differ in dataset_id, dataset_sha256."
+      "Seeds 8–9 有搜尋曲線、全族群固定對手分數與終測勝和敗。終測平均分數與逐對手明細僅有 seeds 10–12。"
     ],
     "fixed_opponents": [
       "allinbot",
@@ -490,5 +538,5 @@
   "filters": {
     "include_all_seeds": true
   },
-  "display_name": "第 78 頁 · Original · Seeds 10–12"
+  "display_name": "Original"
 }

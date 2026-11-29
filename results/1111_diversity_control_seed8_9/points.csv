@@ -1,5 +1,0 @@
-coverage,experiment,generation,metric,protocol,requested_generation,run_id,seed,source,statistic,treatment,value
-,1111_diversity_control_seed8_9,50,self_play,1111_diversity_control_seed8_9-self_play-reported,,20261111_131257_292954,8,reports/20261112_1111_results_and_changes_since_1105.md,best,diversity_control,32.911733
-"{""expected"": 600, ""evaluated"": 600}",1111_diversity_control_seed8_9,50,final,1111_diversity_control_seed8_9-final-reported,50,20261111_131257_292954,8,Meeting/1113/report.md,win_rate,diversity_control,0.7716666666666666
-,1111_diversity_control_seed8_9,50,self_play,1111_diversity_control_seed8_9-self_play-reported,,20261112_011300_617215,9,reports/20261112_1111_results_and_changes_since_1105.md,best,diversity_control,27.010029
-"{""expected"": 600, ""evaluated"": 600}",1111_diversity_control_seed8_9,50,final,1111_diversity_control_seed8_9-final-reported,50,20261112_011300_617215,9,Meeting/1113/report.md,win_rate,diversity_control,0.5866666666666667

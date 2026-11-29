@@ -1,7 +1,4 @@
 counted,draws,errors,experiment,faults,generation,losses,mean_match_score,mean_seed_win_rate,opponent,protocol,run_id,score_count,seed,seeds,source,treatment,win_rate,wins
-600,9,0,1108_gpt_vs_local_50x10_seed8_9,,50,152,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261108_144319_755348,,8,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,ten_gpt,0.7316666666666667,439
-600,20,0,1108_gpt_vs_local_50x10_seed8_9,,50,253,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261109_000650_966551,,9,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,ten_gpt,0.545,327
-600,9,0,1108_gpt_vs_local_50x10_seed8_9,,50,227,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261109_072720_479146,,8,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,one_gpt,0.6066666666666667,364
-600,0,0,1108_gpt_vs_local_50x10_seed8_9,,50,169,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261109_150205_472817,,9,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,one_gpt,0.7183333333333334,431
-1200,29,0,1108_gpt_vs_local_50x10_seed8_9,,,405,,0.6383333333333334,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,,0,,"[8, 9]",,ten_gpt,0.6383333333333333,766
-1200,9,0,1108_gpt_vs_local_50x10_seed8_9,,,396,,0.6625000000000001,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,,0,,"[8, 9]",,one_gpt,0.6625,795
+600,9,0,1108_gpt_vs_local_50x10_seed8_9,,50,152,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261108_144319_755348,,8,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,1108_gpt_vs_local_50x10_seed8_9,0.7316666666666667,439
+600,20,0,1108_gpt_vs_local_50x10_seed8_9,,50,253,,,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,20261109_000650_966551,,9,,configs/experiments/1108_gpt_vs_local_50x10_seed8_9/RESULTS.md,1108_gpt_vs_local_50x10_seed8_9,0.545,327
+1200,29,0,1108_gpt_vs_local_50x10_seed8_9,,,405,,0.6383333333333334,all,1108_gpt_vs_local_50x10_seed8_9-final-reported,,0,,"[8, 9]",,1108_gpt_vs_local_50x10_seed8_9,0.6383333333333333,766

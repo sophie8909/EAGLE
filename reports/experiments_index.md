@@ -1,6 +1,6 @@
 # EAGLE 實驗總索引
 
-## 2026-11-29 現況（台北時間）
+## 2026-11-30 現況（台北時間）
 
 本次盤點依據 Git 內的 `results/`、本 checkout 可讀的 `runs/` 和歷史報告。終測是選定代表候選的固定對手成績。跨世代固定評估則是在指定世代評估整個族群。兩項各有自己的完成狀態。
 
@@ -14,12 +14,16 @@
 
 1114、1122 各有五個 seeds 完成搜尋、終測與跨世代固定評估。兩組終測場次和評估協定不同，上表呈現各自的結果，正式配對比較需要同一套協定。單一 GPT baseline 只有 seed 8 的 G0 單點。發布的 seed 8 已分別選用 1114 的 11/21 WSL 重跑與 1122 的 11/23 完整重跑。[結果包與 GUI 說明](../results/README.md)
 
-### 第 78 頁｜Original 與 Diversity control 補跑
+### Original 與 Diversity control
 
-兩組共用 `1 GPT + 9 local` 初始化、族群大小 10，補跑 seeds 10–12 至 G50。Original 依 Game Performance 分層選擇。Diversity control 先保留 8 名高分個體，另外 2 席按行為距離選擇。每個 run 的代表候選終測為 600 場，跨世代固定評估每 5 代評估 10 個候選，從 G0 到 G50 共 110 筆候選結果。[設定、runtime 版本與歷史 seeds 8、9](../configs/experiments/slide78_1gpt_9local_seed10_12/README.md)
+兩組共用 `1 GPT + 9 local` 初始化及族群大小 10，seeds 8–12 均完成 G50。Original 依 Game Performance 分層選擇。Diversity control 先保留 8 名高分個體，另外 2 席按行為距離選擇。每個 run 的代表候選終測為 600 場。Seeds 10–12 每 5 代固定評估 10 個候選，從 G0 到 G50 共 110 筆。[設定與 runtime 版本](../configs/experiments/slide78_1gpt_9local_seed10_12/README.md)
 
 | Seed | 版本 | Run ID | G50 終測勝／和／敗 | 跨世代固定評估 |
 |---:|---|---|---:|---|
+| 8 | Original | `20261109_072720_479146` | 364／9／227 | 110 筆全族群分數 |
+| 8 | Diversity control | `20261111_131257_292954` | 463／11／126 | 無已保存數據 |
+| 9 | Original | `20261109_150205_472817` | 431／0／169 | 110 筆全族群分數 |
+| 9 | Diversity control | `20261112_011300_617215` | 352／10／238 | 無已保存數據 |
 | 10 | Original | `20261128_023707_017744` | 377／5／218 | 110/110 |
 | 10 | Diversity control | `20261125_123326_193861` | 417／6／177 | 110/110，11/29 續跑完成 |
 | 11 | Original | `20261128_140038_130309` | 359／5／236 | 110/110 |
@@ -30,8 +34,8 @@
 - 六次補跑都到 G50，各有 600 場有效終測與 110 筆完整的跨世代固定評估。Diversity control seed 10 的 `20261125_184955_896739` 在產出 G0 前中斷，這個額外嘗試未納入表格。
 - Diversity control seed 10 於 11/29 14:33（台北時間）沿用原評估協定補完原先中斷的跨世代評估，保留 69 筆完成結果，新增 41 筆共 24,600 場，零錯誤。完整摘要位於 `final_test/cross_generation/fixed_evaluation_summary.json`。
 - Diversity control seed 11 的原始終測有 10 場錯誤，原始跨世代評估另有 320 場錯誤。`final_test/harvest_recovery/` 以修補過的 Harvest 類別重播這 330 場。補齊的 600 場終測已寫入分析工具預設讀取的 `final_test/final_test_summary.json`，原始終測摘要與表格保存在 `final_test/original_final_test/`。跨世代評估的修復結果仍在 `final_test/harvest_recovery/cross_generation/`。
-- 以終測與跨世代固定評估各自記錄的協定來看，seed 12 的兩組 MicroRTS 身分一致。Seeds 10、11 的兩組 MicroRTS 身分不同，表內終測結果可用於個別 run 查閱。完整的同協定配對目前只有 seed 12。
-- 補跑的原始摘要在本機 `runs/`，按表中 Run ID 定位。發布數據可由 GUI 直接讀取。[Original 結果包](../results/slide78_original_1gpt_9local_seed10_12/) · [Diversity control 結果包](../results/slide78_diversity_control_1gpt_9local_seed10_12/)
+- Seeds 8、9 的資料源自已保存的結果表。各 seed 保留來源記錄的評估協定。兩組在 seed 12 的終測與跨世代固定評估協定一致，seeds 10、11 使用不同的 MicroRTS 版本身分。[Seeds 8–9 對照結果](../Meeting/1113/report.md)
+- 補跑的原始摘要在本機 `runs/`，按表中 Run ID 定位。GUI 可直接讀取合併後的 seeds 8–12。[Original 結果包](../results/original_1gpt_9local_seed8_12/) · [Diversity control 結果包](../results/diversity_control_1gpt_9local_seed8_12/)
 
 ### 已有設定及歷史資料
 

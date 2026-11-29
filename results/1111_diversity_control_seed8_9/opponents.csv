@@ -1,4 +1,0 @@
-counted,draws,errors,experiment,faults,generation,losses,mean_match_score,mean_seed_win_rate,opponent,protocol,run_id,score_count,seed,seeds,source,treatment,win_rate,wins
-600,11,0,1111_diversity_control_seed8_9,,50,126,,,all,1111_diversity_control_seed8_9-final-reported,20261111_131257_292954,,8,,Meeting/1113/report.md,diversity_control,0.7716666666666666,463
-600,10,0,1111_diversity_control_seed8_9,,50,238,,,all,1111_diversity_control_seed8_9-final-reported,20261112_011300_617215,,9,,Meeting/1113/report.md,diversity_control,0.5866666666666667,352
-1200,21,0,1111_diversity_control_seed8_9,,,364,,0.6791666666666667,all,1111_diversity_control_seed8_9-final-reported,,0,,"[8, 9]",,diversity_control,0.6791666666666667,815
