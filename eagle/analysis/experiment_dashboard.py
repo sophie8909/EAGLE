@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import json
 import math
 import re
@@ -13,23 +15,78 @@ from pathlib import Path
 from eagle.analysis.experiment_catalog import discover
 from eagle.analysis.experiment_metrics import read_fixed_opponents, read_metrics
 
-BUNDLE_SCHEMA = "eagle-experiment-results-v1"
+BUNDLE_SCHEMA = "eagle-experiment-results-v2"
+LEGACY_BUNDLE_SCHEMA = "eagle-experiment-results-v1"
 TABLES = ("points", "aggregates", "deltas", "opponents", "fixed_coverage")
+SOURCE_TABLES = ("points", "opponents", "fixed_coverage")
 COUNTS = ("wins", "draws", "losses", "errors")
 METRICS = ("self_play", "fixed", "diversity")
 
 
-def _bundle_dir(root, experiment):
+def _bundle_dir(root, experiment, *, read_legacy=False):
     if not isinstance(experiment, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", experiment):
         raise ValueError("Invalid experiment ID.")
     destination = root / "results" / experiment
     if destination.resolve() != destination:
         raise ValueError("Result destination must be inside the repository without symlinks.")
-    if not (destination / "manifest.json").is_file():
+    if read_legacy and not (destination / "manifest.json").is_file():
         legacy = root / "reports" / "experiments" / experiment
-        if (legacy / "manifest.json").is_file():
+        if legacy.resolve() == legacy and (legacy / "manifest.json").is_file():
             return legacy
     return destination
+
+
+def _manifest(path, experiment):
+    if path.resolve() != path:
+        raise ValueError("Result manifest must be inside its package without symlinks.")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(manifest, dict) or manifest.get("schema_version") not in {BUNDLE_SCHEMA, LEGACY_BUNDLE_SCHEMA}
+            or manifest.get("experiment") != experiment):
+        raise ValueError("Unsupported experiment result manifest.")
+    return manifest
+
+
+def _table_path(directory, name):
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+\.csv", name):
+        raise ValueError("Invalid result table filename.")
+    path = directory / name
+    if path.resolve() != path:
+        raise ValueError("Result table must be inside its package without symlinks.")
+    return path
+
+
+def _table_digest(content):
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def _read_table(directory, manifest, table):
+    path = _table_path(directory, manifest["files"][table])
+    content = path.read_text(encoding="utf-8")
+    schema = manifest["tables"][table]
+    if _table_digest(content) != schema["sha256"]:
+        raise ValueError(f"Result table {table} is being updated or differs from its manifest.")
+    converters = {"integer": int, "number": json.loads, "boolean": lambda value: json.loads(value.lower()),
+                  "json": json.loads}
+    convert = {key: converters[kind] for key, kind in schema["types"].items()}
+    return [
+        {key: convert[key](value) if key in convert else value for key, value in row.items() if value != ""}
+        for row in csv.DictReader(io.StringIO(content))
+    ]
+
+
+def _table_schema(path, rows):
+    types = {}
+    for row in rows:
+        for key, value in row.items():
+            if type(value) is float:
+                types[key] = "number"
+            elif type(value) is int:
+                types.setdefault(key, "integer")
+            elif type(value) is bool:
+                types[key] = "boolean"
+            elif isinstance(value, (list, dict)):
+                types[key] = "json"
+    return {"sha256": _table_digest(path.read_text(encoding="utf-8")), "types": dict(sorted(types.items()))}
 
 
 def _diagnostics(local):
@@ -104,9 +161,13 @@ def catalog(root, runs_roots, *, published_only=False):
     manifests.update({path.parent.name: path for path in (root / "results").glob("*/manifest.json")})
     for name, path in manifests.items():
         try:
-            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest = _manifest(path, name)
             data = manifest["dashboard"]
             entry = _catalog_entry(name, data["treatments"], len(data["selected"]), bundle=True)
+            stats = [path.stat()]
+            if manifest["schema_version"] == BUNDLE_SCHEMA:
+                stats.extend(_table_path(path.parent, manifest["files"][table]).stat() for table in SOURCE_TABLES)
+            entry["revision"] = ":".join(f"{stat.st_mtime_ns}-{stat.st_size}" for stat in stats)
             if isinstance(manifest.get("display_name"), str) and manifest["display_name"].strip():
                 entry["label"] = manifest["display_name"]
             entries.append(entry)
@@ -265,11 +326,11 @@ def view(root, runs_roots, filters, *, include_fixed_opponent_curves=False):
     fixed_opponent = filters.get("fixed_opponent") or None
     fixed_coverage, fixed_opponents = [], set()
     if filters.get("bundle"):
-        path = _bundle_dir(root, experiment) / "manifest.json"
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        if manifest.get("schema_version") != BUNDLE_SCHEMA or manifest.get("experiment") != experiment:
-            raise ValueError("Unsupported experiment result manifest.")
+        directory = _bundle_dir(root, experiment, read_legacy=True)
+        manifest = _manifest(directory / "manifest.json", experiment)
         data = manifest["dashboard"]
+        if manifest["schema_version"] == BUNDLE_SCHEMA:
+            data.update({table: _read_table(directory, manifest, table) for table in SOURCE_TABLES})
         bundle_filters = manifest.get("filters", {})
         filters = {**bundle_filters, **filters}
         fixed_opponent = filters.get("fixed_opponent") or None
@@ -278,12 +339,14 @@ def view(root, runs_roots, filters, *, include_fixed_opponent_curves=False):
         fixed_opponents = set(data.get("fixed_opponents", []))
         runs = data["selected"]
         source_points = data["points"]
-        source_opponents = [row for row in data["opponents"] if row["seed"] is not None]
+        source_opponents = [row for row in data["opponents"] if row.get("seed") is not None]
         protocols = data["protocols"]
         issues = list(data["issues"])
     else:
         local = discover(root, runs_roots)
         runs = [row for row in local["runs"] if row["experiment"] == experiment]
+        if include_fixed_opponent_curves:
+            runs = [row for row in runs if row["status"] in {"complete", "archived"}]
         source_points, source_opponents, protocols = [], [], {}
         treatments = [row for row in local["treatments"] if row["experiment"] == experiment]
         if not runs and not treatments:
@@ -393,25 +456,32 @@ def view(root, runs_roots, filters, *, include_fixed_opponent_curves=False):
 
 
 def export(root, runs_roots, filters):
+    if filters.get("bundle"):
+        raise ValueError("Publishing requires local experiment evidence.")
+    data = view(root, runs_roots, filters, include_fixed_opponent_curves=True)
+    if not data["selected"]:
+        raise ValueError("Select at least one completed or archived run to publish.")
+    data["issues"] = []  # Local diagnostics may contain machine-specific paths.
+    return write_bundle(root, data, filters)
+
+
+def write_bundle(root, data, filters, *, display_name=None):
     try:
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         from matplotlib.figure import Figure
     except ImportError as exc:
         raise ValueError("PNG export requires Matplotlib in the GUI's Python environment.") from exc
 
-    data = view(root, runs_roots, filters, include_fixed_opponent_curves=True)
-    if not data["selected"]:
-        raise ValueError("Select at least one available run to export.")
     destination = _bundle_dir(root, data["experiment"])
-    # Diagnostic text from local readers can contain absolute machine paths.
-    data["issues"] = []
-    data["runs"] = data["selected"]
+    existing_path = destination / "manifest.json"
+    existing = _manifest(existing_path, data["experiment"]) if existing_path.is_file() else {}
+    metadata = {key: data[key] for key in ("selected", "treatments", "protocols", "issues", "fixed_opponents")}
     if filters.get("fixed_opponent"):
-        data["fixed_opponents"] = [filters["fixed_opponent"]]
+        metadata["fixed_opponents"] = [filters["fixed_opponent"]]
     destination.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=destination) as temporary:
+    with tempfile.TemporaryDirectory(dir=destination, prefix=".export-") as temporary:
         stage = Path(temporary)
-        files = {}
+        files, tables = {}, {}
         for table in TABLES:
             name = f"{table}.csv"
             rows = data[table]
@@ -425,6 +495,8 @@ def export(root, runs_roots, filters):
                        for key, value in row.items()},
                 } for row in rows)
             files[table] = name
+            if table in SOURCE_TABLES:
+                tables[table] = _table_schema(stage / name, rows)
         for metric in METRICS:
             figure = Figure(figsize=(9, 4.5), layout="constrained")
             FigureCanvasAgg(figure)
@@ -458,6 +530,7 @@ def export(root, runs_roots, filters):
                     checkpoints = sorted(set(checkpoints) | {
                         row["generation"] for row in data["fixed_coverage"]
                         if row["statistic"] == primary and row.get("protocol") == protocol
+                        and row.get("opponent") == filters.get("fixed_opponent")
                     })
                 else:
                     checkpoints = range(min(checkpoints), max(checkpoints) + 1)
@@ -479,7 +552,7 @@ def export(root, runs_roots, filters):
             figure.savefig(stage / name, dpi=144)
             files[metric] = name
         manifest = {"schema_version": BUNDLE_SCHEMA, "experiment": data["experiment"],
-                    "files": files, "dashboard": data,
+                    "files": {**existing.get("files", {}), **files}, "tables": tables, "dashboard": metadata,
                     "definitions": {
                         "generation": "Committed search population generation or evaluated benchmark checkpoint.",
                         "aggregation": "Equal-weight seed mean; sample standard deviation; observed min and max.",
@@ -489,8 +562,32 @@ def export(root, runs_roots, filters):
                     "filters": {key: filters[key] for key in (
                         "paired", "fixed_cohort", "minimum", "maximum", "baseline", "fixed_opponent", "statistics", "include_all_seeds",
                     ) if key in filters}}
+        if label := display_name or existing.get("display_name"):
+            manifest["display_name"] = label
         (stage / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
                                              encoding="utf-8")
         for name in [*files.values(), "manifest.json"]:
             (stage / name).replace(destination / name)
     return {"path": destination.relative_to(root).as_posix()}
+
+
+def main(argv=None):
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Publish completed local experiment results for Git and the GUI.")
+    parser.add_argument("experiment", help="Experiment ID from its batch or local analysis settings.")
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--runs-root", type=Path, action="append", help="Additional run roots to discover.")
+    args = parser.parse_args(argv)
+    root = args.root.resolve()
+    runs_roots = [root / "runs", *(args.runs_root or [])]
+    try:
+        result = export(root, runs_roots, {"experiment": args.experiment, "include_all_seeds": True})
+    except (OSError, ValueError) as exc:
+        parser.exit(2, f"Could not publish results: {exc}\n")
+    print(result["path"])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,5 @@
+counted,draws,errors,experiment,faults,generation,losses,mean_match_score,mean_seed_win_rate,opponent,protocol,run_id,score_count,seed,seeds,source,treatment,win_rate,wins
+600,5,0,1030_local_evolution_g100,,100,237,,,all,1030_local_evolution_g100-final-reported,20261030_121958_452560,,8,,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,local_ea,0.5966666666666667,358
+600,13,0,1030_local_evolution_g100,,100,193,,,all,1030_local_evolution_g100-final-reported,20261031_052530_554403,,9,,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,local_ea,0.6566666666666666,394
+600,13,0,1030_local_evolution_g100,,100,280,,,all,1030_local_evolution_g100-final-reported,20261031_213830_001183,,10,,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,local_ea,0.5116666666666667,307
+1800,31,0,1030_local_evolution_g100,,,710,,0.5883333333333334,all,1030_local_evolution_g100-final-reported,,0,,"[8, 9, 10]",,local_ea,0.5883333333333334,1059

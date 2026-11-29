@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,6 +86,9 @@ class ExperimentDashboardTests(unittest.TestCase):
         self.assertEqual(path.parent.name, "results")
         for file in ("manifest.json", "points.csv", "aggregates.csv", "deltas.csv", "opponents.csv", "fixed.png"):
             self.assertGreater((path / file).stat().st_size, 0)
+        manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], dashboard.BUNDLE_SCHEMA)
+        self.assertTrue(set(dashboard.TABLES).isdisjoint(manifest["dashboard"]))
         reopened = self.view(bundle=True)
         for key in ("aggregates", "deltas", "opponents"):
             self.assertEqual(reopened[key], expected[key])
@@ -101,6 +105,34 @@ class ExperimentDashboardTests(unittest.TestCase):
             published = dashboard.catalog(self.root, [], published_only=True)
         discover.assert_not_called()
         self.assertEqual(published["experiments"], [bundle])
+
+    def test_published_revision_changes_and_reader_rejects_uncommitted_table(self):
+        dashboard.export(self.root, [], {"experiment": "exp"})
+        def revision():
+            entry, = dashboard.catalog(self.root, [], published_only=True)["experiments"]
+            return entry["revision"]
+
+        old_revision = revision()
+        table = self.root / "results/exp/points.csv"
+        with table.open("a", encoding="utf-8") as handle:
+            handle.write("\n")
+        self.assertNotEqual(revision(), old_revision)
+        with self.assertRaisesRegex(ValueError, "differs from its manifest"):
+            self.view(bundle=True)
+        dashboard.export(self.root, [], {"experiment": "exp"})
+        self.assertTrue(self.view(bundle=True)["points"])
+
+    def test_v1_is_readable_and_publication_writes_only_to_results(self):
+        path = self.root / "reports/experiments/exp/manifest.json"
+        path.parent.mkdir(parents=True)
+        legacy = json.dumps({"schema_version": dashboard.LEGACY_BUNDLE_SCHEMA, "experiment": "exp",
+                             "dashboard": self.view()})
+        path.write_text(legacy, encoding="utf-8")
+        self.assertTrue(self.view(bundle=True)["points"])
+        self.assertFalse(dashboard.catalog(self.root, [], published_only=True)["experiments"])
+        output = dashboard.export(self.root, [], {"experiment": "exp"})
+        self.assertEqual(output["path"], "results/exp")
+        self.assertEqual(path.read_text(encoding="utf-8"), legacy)
 
     def test_only_export_loads_all_fixed_opponent_curves(self):
         def evidence(run, *, fixed_opponent=None):

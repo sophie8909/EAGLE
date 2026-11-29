@@ -1,10 +1,56 @@
 # EAGLE 實驗總索引
 
+## 2026-11-29 現況（台北時間）
+
+本次盤點依據 Git 內的 `results/`、本 checkout 可讀的 `runs/` 和歷史報告。終測是選定代表候選的固定對手成績。跨世代固定評估則是在指定世代評估整個族群。兩項各有自己的完成狀態。
+
+### 已發布的結果
+
+| 實驗 | Seeds／世代 | 每 seed 終測場次 | 合計勝／和／敗 | 勝率 | 終測平均分數 |
+|---|---|---:|---:|---:|---:|
+| [1114｜10 Qwen 初始＋純 EA](../results/1114_qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 600 | 1656／37／1307 | 55.20% | 13.24 |
+| [1122｜1 GPT＋9 Qwen 初始＋純 EA](../results/1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 300 | 836／71／593 | 55.73% | 17.28 |
+| [單一 GPT baseline](../results/gpt_baseline_gen0/README.md) | 8／G0 | 600 | 265／10／325 | 44.17% | −9.51 |
+
+1114、1122 各有五個 seeds 完成搜尋、終測與跨世代固定評估。兩組終測場次和評估協定不同，上表呈現各自的結果，正式配對比較需要同一套協定。單一 GPT baseline 只有 seed 8 的 G0 單點。發布的 seed 8 已分別選用 1114 的 11/21 WSL 重跑與 1122 的 11/23 完整重跑。[結果包與 GUI 說明](../results/README.md)
+
+### 第 78 頁｜Original 與 Diversity control 補跑
+
+兩組共用 `1 GPT + 9 local` 初始化、族群大小 10，補跑 seeds 10–12 至 G50。Original 依 Game Performance 分層選擇。Diversity control 先保留 8 名高分個體，另外 2 席按行為距離選擇。每個 run 的代表候選終測為 600 場，跨世代固定評估每 5 代評估 10 個候選，從 G0 到 G50 共 110 筆候選結果。[設定、runtime 版本與歷史 seeds 8、9](../configs/experiments/slide78_1gpt_9local_seed10_12/README.md)
+
+| Seed | 版本 | Run ID | G50 終測勝／和／敗 | 跨世代固定評估 |
+|---:|---|---|---:|---|
+| 10 | Original | `20261128_023707_017744` | 377／5／218 | 110/110 |
+| 10 | Diversity control | `20261125_123326_193861` | 417／6／177 | 110/110，11/29 續跑完成 |
+| 11 | Original | `20261128_140038_130309` | 359／5／236 | 110/110 |
+| 11 | Diversity control | `20261126_012842_240429` | 305／3／292 | 110/110，採用 `harvest_recovery` |
+| 12 | Original | `20261129_013720_566473` | 400／5／195 | 110/110 |
+| 12 | Diversity control | `20261127_131914_414762` | 324／10／266 | 110/110 |
+
+- 六次補跑都到 G50，各有 600 場有效終測與 110 筆完整的跨世代固定評估。Diversity control seed 10 的 `20261125_184955_896739` 在產出 G0 前中斷，這個額外嘗試未納入表格。
+- Diversity control seed 10 於 11/29 14:33（台北時間）沿用原評估協定補完原先中斷的跨世代評估，保留 69 筆完成結果，新增 41 筆共 24,600 場，零錯誤。完整摘要位於 `final_test/cross_generation/fixed_evaluation_summary.json`。
+- Diversity control seed 11 的原始終測有 10 場錯誤，原始跨世代評估另有 320 場錯誤。`final_test/harvest_recovery/` 以修補過的 Harvest 類別重播這 330 場。補齊的 600 場終測已寫入分析工具預設讀取的 `final_test/final_test_summary.json`，原始終測摘要與表格保存在 `final_test/original_final_test/`。跨世代評估的修復結果仍在 `final_test/harvest_recovery/cross_generation/`。
+- 以終測與跨世代固定評估各自記錄的協定來看，seed 12 的兩組 MicroRTS 身分一致。Seeds 10、11 的兩組 MicroRTS 身分不同，表內終測結果可用於個別 run 查閱。完整的同協定配對目前只有 seed 12。
+- 補跑的原始摘要在本機 `runs/`，按表中 Run ID 定位。發布數據可由 GUI 直接讀取。[Original 結果包](../results/slide78_original_1gpt_9local_seed10_12/) · [Diversity control 結果包](../results/slide78_diversity_control_1gpt_9local_seed10_12/)
+
+### 已有設定及歷史資料
+
+| 實驗 | 可查閱的內容 |
+|---|---|
+| [1122-WMR｜Weakest Matchup Repair](../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml) | 1 GPT＋9 Qwen，設定 seeds 8–12、G50、每 5 代修補一次最弱對局；本次盤點未找到此組 run 或發布結果。 |
+| [1113｜初始化與多樣性控制](../Meeting/1113/report.md) | 10 GPT 對 1 GPT＋9 local 的 G100 比較有 seeds 8–10，G50 比較有 seeds 8、9。另有 Original 對 Diversity control 的 G50 seeds 8、9。 |
+| [1030｜GPT slot-selection ablation](../configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md) | 單一 GPT、純 local evolution、GPT 初始個體加 local evolution 的歷史結果。 |
+| 9–10 月早期實驗 | Code Reflection、生成模型、framework stability、nearest 與 reflection。見 [0907 後結果](../docs/experiment_results_after_0907.md)、[10/29 實驗比較](../Meeting/20261029_experiment_comparison/source_report.md) 及下方快照。 |
+
+1113 報告與舊收斂報告的 G100、1 GPT＋9 local、seed 10 表列值有出入。原始比較 CSV 與 1113 報告對應 `43.40`，舊報告表格寫成 `5.84`。[G100 原始比較 CSV](all_gpt_vs_one_gpt_convergence/comparison.csv) · [舊收斂報告](20261107_all_gpt_vs_one_gpt_convergence.md)
+
+## 2026-10-24 歷史快照
+
 整理日期：2026-10-24
 
 本索引統一整理 `runs/` 下的 48 個 manifest-backed runs，以及 4 個非標準資料目錄。既有 run 目錄不搬移，避免破壞 artifact 內的相對路徑、resume 參照與 provenance。
 
-## 狀態總覽
+### 狀態總覽
 
 | 類別 | 數量 | 說明 |
 |---|---:|---|
@@ -15,7 +61,7 @@
 | interrupted | 1 | `20261023_151144_972582` |
 | 非標準目錄 | 4 | framework bootstrap、LLM stability、reflection inspection 資料 |
 
-## 實驗組別
+### 實驗組別
 
 | 實驗名稱 | Runs | 完成 | generations | best fitness 平均 | 備註 |
 |---|---:|---:|---:|---:|---|
@@ -36,9 +82,9 @@
 | `qwen3_5_9b_rich_framework_stability_20x10_seed14_17_1run` | 4 | 4 | 20 | -8.499 | seed 14–17 |
 | `qwen3_5_9b_rich_framework_local_nearest_20x10_seed8_13_1run` | 7 | 6 | 20 | 10.688 | 最新主實驗；另有 1 interrupted |
 
-## Run 對照表
+### Run 對照表
 
-### Deterministic / framework / smoke
+#### Deterministic / framework / smoke
 
 | Run | 狀態 | Seed | Latest generation | Best fitness |
 |---|---|---:|---:|---:|
@@ -52,7 +98,7 @@
 | `20261023_124713_922225` | complete | 13 | 2 | -52.190 |
 | `20261023_130629_120085` | complete | 13 | 2 | -52.189 |
 
-### Rich framework local runs
+#### Rich framework local runs
 
 | Run | 狀態 | Seed | Latest generation | Best fitness |
 |---|---|---:|---:|---:|
@@ -67,7 +113,7 @@
 | `20261020_170514_392422` | complete | 12 | 20 | 6.761 |
 | `20261020_195907_969170` | complete | 13 | 20 | 18.267 |
 
-### Stability runs
+#### Stability runs
 
 | Run | 狀態 | Seed | Best fitness |
 |---|---|---:|---:|
@@ -94,7 +140,7 @@
 | `20261023_021814_646736` | complete | 13 | 22.981 |
 | `20261023_114039_170495` | initialized | 8 | — |
 
-### 最新 nearest runs
+#### 當時最新的 nearest runs
 
 | Run | 狀態 | Seed | Best fitness |
 |---|---|---:|---:|
@@ -106,7 +152,7 @@
 | `20261024_042841_102310` | complete | 12 | 13.635 |
 | `20261024_072749_959729` | complete | 13 | 21.738 |
 
-## 非標準資料目錄
+### 非標準資料目錄
 
 | 目錄 | 用途 |
 |---|---|
@@ -115,7 +161,7 @@
 | `runs/llm_stability_restart/` | stability restart matrix |
 | `runs/reflection_inspections/` | reflection inspection 實驗摘要與 timing |
 
-## Artifact 保留與清理策略
+### Artifact 保留與清理策略
 
 保留：
 

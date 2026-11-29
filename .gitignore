@@ -50,9 +50,7 @@ benchmark_results_*.txt
 /model_benchmarks/
 /prompt/
 /runs/
-/results/
-!/results/
-!/results/**
+/results/*/.export-*/
 /traces/
 /data/
 !/examples/traces/

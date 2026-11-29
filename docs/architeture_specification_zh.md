@@ -613,6 +613,10 @@ opponents 保留每個 seed 與 pooled 的 W/D/L、勝率及平均分數。GUI �
 `results/`，因此複製 repository 到另一台電腦即可分析，不需要複製 runs/；runs 仍只供
 本機執行、續跑與觀戰。
 
+## 實驗結果發布
+
+`results/` 隨 Git 同步。結果包以版本化 manifest 記錄 seed、run ID、評估協定及 CSV 欄位，GUI 從 CSV 即時建立圖表。`runs/` 在實驗機保存 checkpoints、候選、逐場紀錄和續跑資訊。[結果包總覽](../results/README.md)
+
 ## 執行入口
 
 ```bash

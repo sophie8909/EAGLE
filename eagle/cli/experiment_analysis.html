@@ -93,12 +93,13 @@
  const metrics = ['self_play', 'fixed', 'diversity'];
  const metricLabel = {self_play:'Self-play', fixed:'固定對手', diversity:'多樣性'};
  const statisticLabel = {mean:'平均', best:'最佳', median:'中位數', worst:'最低', representative:'代表個體', minimum:'最小', maximum:'最大', min:'最小', max:'最大'};
- let choices = [], catalogIssues = [], catalogRequest, model, revision = 0;
+ let choices = [], catalogIssues = [], catalogRequest, catalogSignature, model, revision = 0, retryView = false;
  const views = new Map();
  const localLLMLabels = {yes:'有',no:'無',unknown:'未記錄'};
  const list = select => [...select.selectedOptions].map(option => option.value);
  const checked = () => [...ui('experiments').querySelectorAll('input:checked')].map(input => input.value);
  const color = experiment => colors[choices.findIndex(row => row.id === experiment) % colors.length] || colors[0];
+ const treatmentKey = row => JSON.stringify([row.experiment,row.treatment]);
  const number = value => Number.isFinite(value) ? Number(value.toPrecision(5)).toString() : '—';
  const rate = value => Number.isFinite(value) ? number(value * 100) + '%' : '—';
  const describe = value => value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -118,17 +119,31 @@
  }
 
  async function refreshCatalog() {
-  ui('status').textContent = '讀取最終結果…';
   const result = await api('/api/analysis?published=1');
-  choices = result.experiments.filter(row => row.bundle).sort((a,b) => a.id.localeCompare(b.id));
-  catalogIssues = result.issues || [];
+  const next = result.experiments.filter(row => row.bundle).sort((a,b) => a.id.localeCompare(b.id));
+  const nextIssues = result.issues || [];
+  const signature = JSON.stringify([next,nextIssues]);
+  if (signature === catalogSignature) {
+   if (retryView) await refreshView();
+   return;
+  }
+  const selected = new Set(checked());
+  const versions = new Map(choices.map(row => [row.id,row.revision]));
+  const selectNew = selected.size === choices.length;
+  choices = next;
+  catalogIssues = nextIssues;
+  catalogSignature = signature;
+  for (const key of views.keys()) {
+   const [id, version] = JSON.parse(key);
+   if (!choices.some(row => row.id === id && row.revision === version)) views.delete(key);
+  }
   ui('experiments').replaceChildren(...choices.map(experiment => {
    const label = document.createElement('label');
    label.style.setProperty('--experiment-color',color(experiment.id));
    const input = document.createElement('input');
    input.type = 'checkbox';
    input.value = experiment.id;
-   input.checked = true;
+   input.checked = selected.has(experiment.id) || (!versions.has(experiment.id) && selectNew);
    label.append(input,experiment.label);
    return label;
   }));
@@ -136,7 +151,7 @@
  }
 
  function loadExperiment(id, opponent) {
-  const key = JSON.stringify([id,opponent]);
+  const key = JSON.stringify([id,choices.find(row => row.id === id)?.revision,opponent]);
   if (!views.has(key)) {
    views.set(key,api('/api/analysis/view',{
     experiment:id, bundle:true, include_all_seeds:true, fixed_opponent:opponent || null,
@@ -153,6 +168,7 @@
   const selected = checked();
   const opponent = ui('fixed-opponent').value;
   ui('csv').disabled = true;
+  retryView = false;
   if (!selected.length) {
    clearView(choices.length ? '請勾選要顯示的實驗結果。' : '目前沒有可用的最終結果。');
    return;
@@ -163,6 +179,7 @@
   const loaded = responses.filter(row => row.status === 'fulfilled').map(row => row.value);
   const errors = responses.flatMap((row,index) => row.status === 'rejected'
    ? [choices.find(choice => choice.id === selected[index]).label + '：' + row.reason.message] : []);
+  retryView = errors.length > 0;
   if (!loaded.length) {
    clearView('無法讀取已勾選的實驗結果。',errors);
    return;
@@ -181,25 +198,34 @@
   }
   const diversity = new Set(['mean',...model.points.filter(row => row.metric === 'diversity').map(row => row.statistic)]);
   fill(ui('diversity'),[...diversity].map(stat => [stat,statisticLabel[stat] || stat]));
+  for (const metric of metrics) {
+   const select = ui(metric);
+   const available = new Set(model.points.filter(row => row.metric === metric).map(row => row.statistic));
+   if (available.size && !available.has(select.value)) {
+    const option = [...select.options].find(option => available.has(option.value));
+    if (option) select.value = option.value;
+   }
+  }
   render();
   ui('csv').disabled = false;
  }
 
  function treatmentLabels() {
-  return new Map(model.treatments.map(row => [row.treatment,row.comparison?.short_name || row.label]));
+  return new Map(model.treatments.map(row => [treatmentKey(row),row.comparison?.short_name || row.label]));
  }
 
  function renderTreatmentTable(labels) {
-  const runs = groupBy(model.selected,row => row.treatment);
-  const finals = groupBy(model.points.filter(row => row.metric === 'final'),row => row.treatment);
+  const runs = groupBy(model.selected,treatmentKey);
+  const finals = groupBy(model.points.filter(row => row.metric === 'final'),treatmentKey);
   table('treatment-table',['實驗結果','初始化（G0）','演化方式','演化使用本地 LLM','完成世代','Seeds','每候選 Final Test 場次'],
    model.treatments.map(row => {
-    const selected = runs.get(row.treatment) || [];
+    const key = treatmentKey(row);
+    const selected = runs.get(key) || [];
     const settings = row.comparison || {};
     const generations = [...new Set(selected.map(run => run.latest_generation).filter(Number.isInteger))];
-    const counts = [...new Set((finals.get(row.treatment) || []).map(point => point.coverage?.expected).filter(Number.isInteger))];
+    const counts = [...new Set((finals.get(key) || []).map(point => point.coverage?.expected).filter(Number.isInteger))];
     return [
-     labels.get(row.treatment),settings.initialization,settings.evolution,localLLMLabels[settings.local_llm_evolution],
+     labels.get(key),settings.initialization,settings.evolution,localLLMLabels[settings.local_llm_evolution],
      generations.map(generation => 'G' + generation).join('、') || '—',
      selected.map(run => run.seed).join(', ') || '—',counts.join('、') || '—',
     ];
@@ -286,7 +312,7 @@
    target.textContent = '目前選擇沒有可用資料。';
    return;
   }
-  const evidenceByGeneration = groupBy(points,row => JSON.stringify([row.treatment,row.protocol,row.generation]));
+  const evidenceByGeneration = groupBy(points,row => JSON.stringify([treatmentKey(row),row.protocol ?? null,row.generation]));
   const width = 900, height = 240, left = 68, right = 24, top = 18, bottom = 44;
   const low = Math.min(...visible.map(row=>Number.isFinite(row.min) ? row.min : row.value));
   const high = Math.max(...visible.map(row=>Number.isFinite(row.max) ? row.max : row.value));
@@ -308,13 +334,16 @@
   svg.append(svgElement('text',{x:width/2,y:height-7,'text-anchor':'middle',fill:'currentColor'},'世代'));
   const legend = document.createElement('div');
   legend.className = 'analysis-legend';
-  for (const [treatment, values] of groupBy(visible,row => row.treatment)) {
-   const ink = color(values[0].experiment);
+  for (const [treatment, values] of groupBy(visible,treatmentKey)) {
+   const experiment = values[0].experiment;
+   const variants = model.treatments.filter(row => row.experiment === experiment);
+   const offset = variants.findIndex(row => treatmentKey(row) === treatment);
+   const ink = offset > 0 ? colors[(colors.indexOf(color(experiment)) + offset) % colors.length] : color(experiment);
    for (const [protocol, series] of groupBy(values,row => row.protocol ?? null)) {
     const scheduled = new Set(series.map(row => row.generation));
     if (metric === 'fixed') {
      for (const row of model.fixed_coverage) {
-      if (row.treatment === treatment && (row.protocol ?? null) === protocol && metricVisible({...row,metric:'fixed'})) {
+      if (treatmentKey(row) === treatment && (row.protocol ?? null) === protocol && metricVisible({...row,metric:'fixed'})) {
        scheduled.add(row.generation);
       }
      }
@@ -349,7 +378,7 @@
        return (context || coverage) ? ['Seed ' + point.seed, context, coverage].filter(Boolean).join(' · ') : '';
       });
       const detail = [
-       (labels.get(treatment) || treatment) + (mean ? '' : ' · Seed '+seed),
+       (labels.get(treatment) || values[0].treatment) + (mean ? '' : ' · Seed '+seed),
        '世代 '+row.generation+' · '+number(row.value)+(row.n == null ? '' : ' · n='+row.n),
        row.seeds && 'Seeds '+row.seeds.join(', '),
        row.missing_seeds?.length && '缺少 Seeds '+row.missing_seeds.join(', '),
@@ -370,7 +399,7 @@
    const item = document.createElement('span');
    const marker = document.createElement('i');
    marker.style.background = ink;
-   item.append(marker,labels.get(treatment) || treatment);
+   item.append(marker,labels.get(treatment) || values[0].treatment);
    legend.append(item);
   }
   target.append(svg,legend);
@@ -381,7 +410,7 @@
   ui('navigation').hidden = false;
   for (const panel of [...metrics,'final','opponents']) ui(panel.replace('_','-')+'-panel').hidden = false;
   const labels = treatmentLabels();
-  const label = id => labels.get(id) || id;
+  const label = row => labels.get(treatmentKey(row)) || row.treatment;
   const bounds = [0,model.points.reduce((value,row) => row.metric === 'final' ? value : Math.max(value,row.generation),0)];
   ui('status').textContent = model.treatments.length + ' 個實驗 · ' + model.selected.length + ' 個 Run';
   issues([...new Set(catalogIssues.concat(model.issues))]);
@@ -390,16 +419,16 @@
   const coverage = (model.fixed_coverage || []).filter(row=>row.generation>=bounds[0] && row.generation<=bounds[1] && metricVisible({...row,metric:'fixed'}));
   ui('fixed-coverage').hidden = !coverage.length;
   table('fixed-coverage-table',['版本','Seed','世代','已評估個體','預期個體','選擇方式','來源'],coverage.map(row=>[
-   label(row.treatment),row.seed,row.generation,row.coverage?.evaluated,
+   label(row),row.seed,row.generation,row.coverage?.evaluated,
    row.coverage?.expected,statisticLabel[row.statistic] || row.statistic,row.source,
   ]));
   const finals = model.points.concat(model.aggregates).filter(row=>row.metric === 'final');
   table('final',['版本','Seed','Run','統計','要求世代','評估世代','回退','分數','樣本 SD','n','協定'],finals.map(row=>[
-   label(row.treatment),row.seed ?? '彙總',row.run_id,row.comparison === 'run_endpoint' ? '各 Run 終點' : row.statistic,row.requested_generation,row.evaluated_generations?.join(', ') ?? row.generation,row.fallback == null ? null : row.fallback ? '是' : '否',
+   label(row),row.seed ?? '彙總',row.run_id,row.comparison === 'run_endpoint' ? '各 Run 終點' : row.statistic,row.requested_generation,row.evaluated_generations?.join(', ') ?? row.generation,row.fallback == null ? null : row.fallback ? '是' : '否',
    number(row.value),number(row.sd),row.n,row.protocol,
   ]));
   table('opponents',['版本','Seed','對手','W','D','L','E','計入場次','勝率','平均 Seed 勝率','對手故障','協定'],model.opponents.map(row=>[
-   label(row.treatment),row.seed ?? '彙總',row.opponent,row.wins,row.draws,row.losses,row.errors,
+   label(row),row.seed ?? '彙總',row.opponent === 'all' ? '全部對手' : row.opponent,row.wins,row.draws,row.losses,row.errors,
    row.counted,rate(row.win_rate),rate(row.mean_seed_win_rate),row.faults ?? row.opponent_fault_contained ?? row.opponent_fault_contained_matches,row.protocol,
   ]));
  }
@@ -443,19 +472,24 @@
   $('analysis-workspace').hidden = !showAnalysis;
   $('workspace-control-tab').setAttribute('aria-pressed',String(!showAnalysis));
   $('workspace-analysis-tab').setAttribute('aria-pressed',String(showAnalysis));
-  if (showAnalysis && !catalogRequest) {
-   catalogRequest = refreshCatalog().catch(error => {
-    catalogRequest = null;
-    clearView(error.message);
-   });
-  }
+  if (showAnalysis) refreshPublished();
   if (!showAnalysis) {
    refresh().catch(error=>message(error.message,true));
    refreshJobs().catch(error=>message(error.message,true));
   }
  }
 
+ function refreshPublished() {
+  if (catalogRequest || document.hidden || $('analysis-workspace').hidden) return;
+  catalogRequest = refreshCatalog().catch(error => {
+   if (model) ui('status').textContent = error.message;
+   else clearView(error.message);
+  }).finally(() => { catalogRequest = null; });
+ }
+
  clearView('讀取最終結果…');
+ setInterval(refreshPublished,5000);
+ document.addEventListener('visibilitychange',refreshPublished);
  bind('experiments','change',refreshView);
  for (const name of metrics) bind(name,'change',render);
  bind('fixed-opponent','change',refreshView);

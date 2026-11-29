@@ -238,6 +238,17 @@ class _RunMetrics:
     def __init__(self, run, fixed_opponent, detail_cache=None, detail_opponents=()):
         self.run = run
         self.root = Path(run["path"])
+        self.final_dir = self.root / "final_test"
+        recovery = self.final_dir / "harvest_recovery"
+        if (recovery / "progress.json").is_file():
+            try:
+                progress = _json_object(recovery / "progress.json")
+                if (progress.get("status") == "complete" and progress.get("remaining_errors") == 0
+                        and (recovery / "final_test_summary.json").is_file()
+                        and (recovery / "cross_generation/fixed_evaluation_summary.json").is_file()):
+                    self.final_dir = recovery
+            except (OSError, ValueError):
+                pass
         self.fixed_opponent = fixed_opponent if fixed_opponent != "all" else None
         self.points = []
         self.opponents = []
@@ -359,8 +370,8 @@ class _RunMetrics:
             self.issues.append(f"{missing} committed generation snapshot(s) missing or unreadable through G{latest}")
 
     def final(self):
-        source = "final_test/final_test_summary.json"
-        path = self.root / source
+        path = self.final_dir / "final_test_summary.json"
+        source = path.relative_to(self.root).as_posix()
         if not path.is_file():
             self.issues.append("Final test summary is missing")
             return
@@ -404,7 +415,7 @@ class _RunMetrics:
             )
 
     def fixed(self):
-        base = self.root / "final_test"
+        base = self.final_dir
         paths = [
             {"path": self.root / "fixed_evaluation" / "fixed_evaluation_summary.json"},
             {"path": base / "cross_generation" / "fixed_evaluation_summary.json"},

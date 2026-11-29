@@ -1,0 +1,130 @@
+{
+  "schema_version": "eagle-experiment-results-v2",
+  "experiment": "1111_diversity_control_seed8_9",
+  "files": {
+    "points": "points.csv",
+    "aggregates": "aggregates.csv",
+    "deltas": "deltas.csv",
+    "opponents": "opponents.csv",
+    "fixed_coverage": "fixed_coverage.csv",
+    "self_play": "self_play.png",
+    "fixed": "fixed.png",
+    "diversity": "diversity.png"
+  },
+  "tables": {
+    "points": {
+      "sha256": "9034626127ae37d2b3997d0798c6d17c3d2796fd30e8b3de35d51be97806f1ad",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "requested_generation": "integer",
+        "seed": "integer",
+        "value": "number"
+      }
+    },
+    "opponents": {
+      "sha256": "573dc9935ef34c46f746e49ab390572d1cc2fc649b190501f99d0d1cf8b355b6",
+      "types": {
+        "counted": "integer",
+        "draws": "integer",
+        "errors": "integer",
+        "generation": "integer",
+        "losses": "integer",
+        "mean_seed_win_rate": "number",
+        "score_count": "integer",
+        "seed": "integer",
+        "seeds": "json",
+        "win_rate": "number",
+        "wins": "integer"
+      }
+    },
+    "fixed_coverage": {
+      "sha256": "40acf511a96c61aaa678b849d193cba469361725ed120593a80f4dd9acf00626",
+      "types": {}
+    }
+  },
+  "dashboard": {
+    "selected": [
+      {
+        "experiment": "1111_diversity_control_seed8_9",
+        "treatment": "diversity_control",
+        "label": "G50 · Diversity control · Seeds 8–9",
+        "seed": 8,
+        "run_id": "20261111_131257_292954",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": false,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1111_diversity_control_seed8_9",
+        "treatment": "diversity_control",
+        "label": "G50 · Diversity control · Seeds 8–9",
+        "seed": 9,
+        "run_id": "20261112_011300_617215",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": false,
+          "final": true
+        },
+        "replicate_index": null
+      }
+    ],
+    "treatments": [
+      {
+        "experiment": "1111_diversity_control_seed8_9",
+        "treatment": "diversity_control",
+        "label": "G50 · Diversity control · Seeds 8–9",
+        "expected_seeds": [
+          8,
+          9
+        ],
+        "comparison": {
+          "initialization": "1 GPT＋9 local 初始",
+          "initialization_group": "1 GPT＋9 local 初始",
+          "short_name": "G50 · Diversity control · Seeds 8–9",
+          "chart_name": "diversity_control",
+          "evolution": "本地演化（無 LLM）",
+          "local_llm_evolution": "no"
+        }
+      }
+    ],
+    "protocols": {
+      "1111_diversity_control_seed8_9-self_play-reported": {
+        "definition": "Historical self_play metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1111_diversity_control_seed8_9-final-reported": {
+        "definition": "Historical final metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      }
+    },
+    "issues": [
+      "歷史摘要保留兩個 seed 的 G50 搜尋最佳分數與終測勝和敗。逐對手合計見 1113 報告。"
+    ],
+    "fixed_opponents": []
+  },
+  "definitions": {
+    "generation": "Committed search population generation or evaluated benchmark checkpoint.",
+    "aggregation": "Equal-weight seed mean; sample standard deviation; observed min and max.",
+    "delta": "Treatment minus baseline for the same seed and evaluated generation.",
+    "win_rate": "Wins divided by wins, draws and losses. Errors are counted separately."
+  },
+  "filters": {
+    "statistics": {},
+    "include_all_seeds": true
+  },
+  "display_name": "歷史 · 第 78 頁 Diversity control · Seeds 8–9"
+}

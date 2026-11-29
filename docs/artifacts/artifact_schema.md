@@ -40,6 +40,20 @@ resume under the changed algorithm.
 
 This document owns the LLM-mode `eagle-run-v2`, `eagle-generation-v3`, and `eagle-candidate-v6` layout (`phase4-v6`), plus the deterministic-mode artifact version described below. Timing and lineage fields are defined by `timing_schema.md` and `lineage_schema.md`.
 
+## Published experiment results
+
+`results/<experiment-id>/` is the Git-tracked analysis output. The
+`eagle-experiment-results-v2` manifest identifies selected runs and protocols,
+maps files, and records column types and SHA-256 for the authoritative
+`points`, `opponents`, and `fixed_coverage` CSVs. Hashes use UTF-8 text with
+normalized LF line endings. The GUI builds its selected summaries from these
+tables. Generated aggregate CSVs and PNGs are available for offline use.
+
+`runs/` is the ignored source of execution evidence, including checkpoints,
+candidate data, per-match results, and Final Test summaries. Publishing leaves
+that evidence in place and records run IDs and relative source names in the
+package. Packages can be read without access to the source run directories.
+
 ## Run root
 
 GUI-facing fresh runs are grouped as `runs/<version>/seed_<seed>/<attempt>/`.

@@ -1,0 +1,191 @@
+{
+  "schema_version": "eagle-experiment-results-v2",
+  "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+  "files": {
+    "points": "points.csv",
+    "aggregates": "aggregates.csv",
+    "deltas": "deltas.csv",
+    "opponents": "opponents.csv",
+    "fixed_coverage": "fixed_coverage.csv",
+    "self_play": "self_play.png",
+    "fixed": "fixed.png",
+    "diversity": "diversity.png"
+  },
+  "tables": {
+    "points": {
+      "sha256": "0339128bfb1b6077e40f5cecf7dd9cae902db3c071c5824d4801712eb84e7d74",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "requested_generation": "integer",
+        "seed": "integer",
+        "value": "number"
+      }
+    },
+    "opponents": {
+      "sha256": "908e849b3bf6bb4dfc07c10258161155e2933ba3eaa11d96914900a6243b582b",
+      "types": {
+        "counted": "integer",
+        "draws": "integer",
+        "errors": "integer",
+        "generation": "integer",
+        "losses": "integer",
+        "mean_seed_win_rate": "number",
+        "score_count": "integer",
+        "seed": "integer",
+        "seeds": "json",
+        "win_rate": "number",
+        "wins": "integer"
+      }
+    },
+    "fixed_coverage": {
+      "sha256": "fb3d4941652215d112d3596cf491e11f9dc88ad637eb5888cc6a5a721c96f960",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "seed": "integer"
+      }
+    }
+  },
+  "dashboard": {
+    "selected": [
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "ten_gpt",
+        "label": "G50 · 10 GPT 初始",
+        "seed": 8,
+        "run_id": "20261108_144319_755348",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "ten_gpt",
+        "label": "G50 · 10 GPT 初始",
+        "seed": 9,
+        "run_id": "20261109_000650_966551",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "one_gpt",
+        "label": "G50 · 1 GPT＋9 local · Original",
+        "seed": 8,
+        "run_id": "20261109_072720_479146",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "one_gpt",
+        "label": "G50 · 1 GPT＋9 local · Original",
+        "seed": 9,
+        "run_id": "20261109_150205_472817",
+        "status": "archived",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      }
+    ],
+    "treatments": [
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "ten_gpt",
+        "label": "G50 · 10 GPT 初始",
+        "expected_seeds": [
+          8,
+          9
+        ],
+        "comparison": {
+          "initialization": "10 GPT 初始",
+          "initialization_group": "10 GPT 初始",
+          "short_name": "G50 · 10 GPT 初始",
+          "chart_name": "ten_gpt",
+          "evolution": "本地演化（無 LLM）",
+          "local_llm_evolution": "no"
+        }
+      },
+      {
+        "experiment": "1108_gpt_vs_local_50x10_seed8_9",
+        "treatment": "one_gpt",
+        "label": "G50 · 1 GPT＋9 local · Original",
+        "expected_seeds": [
+          8,
+          9
+        ],
+        "comparison": {
+          "initialization": "1 GPT＋9 local 初始",
+          "initialization_group": "1 GPT＋9 local 初始",
+          "short_name": "G50 · 1 GPT＋9 local · Original",
+          "chart_name": "one_gpt",
+          "evolution": "本地演化（無 LLM）",
+          "local_llm_evolution": "no"
+        }
+      }
+    ],
+    "protocols": {
+      "1108_gpt_vs_local_50x10_seed8_9-self_play-reported": {
+        "definition": "Historical self_play metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1108_gpt_vs_local_50x10_seed8_9-fixed-reported": {
+        "definition": "Historical fixed metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1108_gpt_vs_local_50x10_seed8_9-final-reported": {
+        "definition": "Historical final metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      }
+    },
+    "issues": [
+      "已保存搜尋曲線、全族群固定對手分數及終測勝和敗。逐對手與終測平均分數未存入原始表格。"
+    ],
+    "fixed_opponents": []
+  },
+  "definitions": {
+    "generation": "Committed search population generation or evaluated benchmark checkpoint.",
+    "aggregation": "Equal-weight seed mean; sample standard deviation; observed min and max.",
+    "delta": "Treatment minus baseline for the same seed and evaluated generation.",
+    "win_rate": "Wins divided by wins, draws and losses. Errors are counted separately."
+  },
+  "filters": {
+    "statistics": {},
+    "include_all_seeds": true
+  },
+  "display_name": "歷史 · G50 GPT 初始化比較 · Seeds 8–9"
+}

@@ -1,16 +1,17 @@
 # Experiment Analysis
 
 Open **實驗分析** in the local GUI started by `gui.cmd` through WSL.
-The sidebar lists the published experiment
-packages from `results/`. Check experiments to add them to the charts and tables
+The sidebar lists published experiment packages from `results/`. While the
+analysis tab is visible, it checks for added or updated packages every five
+seconds and keeps the current selection. Check experiments to add them to the charts and tables
 immediately. The table above the charts shows the selected initialization,
 evolution method, completed generation, seeds, and Final Test match count.
 The fixed benchmark defaults to all opponents. The opponent selector loads
 that opponent's score series where available.
 
-The published GPT baseline has one Seed 8 observation at G0. The two local EA
-packages have seeds 8–12 through G50. The plots share axes and retain separate
-seed summaries for each experiment and recorded evaluation protocol.
+The [result catalog](../../results/README.md) describes available seed ranges
+and benchmark coverage. The plots share axes and retain separate seed summaries
+for each experiment and recorded evaluation protocol.
 
 ## Archive locations and treatment labels
 
@@ -80,12 +81,22 @@ rate. Errors and contained opponent faults have their own columns.
 
 ## Share results
 
-Use **下載可見資料 CSV** to download the checked experiments. The underlying
-`/api/analysis/export` endpoint writes experiment results under
-`results/<experiment-id>/`. This is the portable, committed analysis layer;
-the source `runs/` tree remains local and is ignored by Git. Each result package
-contains a small `manifest.json`, CSV tables (`points`, `aggregates`, `deltas`,
-`opponents`, `fixed_coverage`) and PNG charts. `points.csv` includes self-play,
+Use **下載可見資料 CSV** to download the checked experiments. To publish a
+completed experiment from its batch or local analysis registration, run this
+from the checkout with your normal EAGLE Python environment.
+
+```text
+python -m eagle.analysis.experiment_dashboard <experiment-id>
+```
+
+The CLI and `/api/analysis/export` write `results/<experiment-id>/`. Review and
+commit that package to share it. The `runs/` tree stays local and is ignored by
+Git. It retains execution evidence for resume, inspection and re-export.
+
+Each result package contains a `manifest.json`, CSV tables (`points`,
+`aggregates`, `deltas`, `opponents`, `fixed_coverage`) and PNG charts. The v2
+manifest holds metadata, file locations, column types and table hashes.
+`points.csv` includes self-play,
 final-test, all-opponent aggregates, and one fixed-opponent cross-generation
 curve per recorded opponent. `opponents.csv` contains per-seed and pooled
 final-test W/D/L, win rate, and mean match score.
@@ -93,8 +104,10 @@ final-test W/D/L, win rate, and mean match score.
 The GUI reads committed packages from `results/` directly, so another machine
 only needs the repository checkout to inspect them. It still reads `runs/` only
 for live experiment status, resume, candidate browsing, and MicroRTS observation.
-Existing packages under `reports/experiments/` remain readable for migration.
-Use the source runs to export a different scope.
+The analysis API can still open explicitly selected v1 packages. New exports
+always write to `results/`. Use the source runs to export a different scope.
+For a completed Harvest repair with zero remaining errors, publication uses its
+recovered Final Test and fixed-benchmark summaries.
 
 ## Resume an interrupted cross-generation evaluation
 

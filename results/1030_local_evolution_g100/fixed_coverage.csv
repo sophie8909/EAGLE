@@ -1,0 +1,4 @@
+coverage,experiment,generation,metric,protocol,run_id,seed,source,statistic,treatment
+"{""expected"": 1, ""evaluated"": 1}",1030_local_evolution_g100,100,fixed,1030_local_evolution_g100-fixed-reported,20261030_121958_452560,8,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,representative,local_ea
+"{""expected"": 1, ""evaluated"": 1}",1030_local_evolution_g100,100,fixed,1030_local_evolution_g100-fixed-reported,20261031_052530_554403,9,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,representative,local_ea
+"{""expected"": 1, ""evaluated"": 1}",1030_local_evolution_g100,100,fixed,1030_local_evolution_g100-fixed-reported,20261031_213830_001183,10,configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md,representative,local_ea

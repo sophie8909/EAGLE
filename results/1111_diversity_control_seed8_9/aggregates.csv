@@ -1,0 +1,3 @@
+experiment,generation,max,metric,min,missing_seeds,n,opponent,protocol,sd,seeds,statistic,treatment,value
+1111_diversity_control_seed8_9,50,32.911733,self_play,27.010029,[],2,,1111_diversity_control_seed8_9-self_play-reported,4.173134918955771,"[8, 9]",best,diversity_control,29.960881
+1111_diversity_control_seed8_9,50,0.7716666666666666,final,0.5866666666666667,[],2,,1111_diversity_control_seed8_9-final-reported,0.13081475451951124,"[8, 9]",win_rate,diversity_control,0.6791666666666667

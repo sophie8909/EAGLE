@@ -1,5 +1,12 @@
 # Current implementation status
 
+## Published experiment results (2026-11-29)
+
+The analysis tab reads the Git-tracked v2 result packages and detects updates
+while open. Publishing derives analysis tables from completed local runs and
+leaves execution artifacts in `runs/` for inspection and resume.
+[Result catalog](../../results/README.md)
+
 ## 1122-WMR (2026-11-23)
 
 The 1122 baseline and its WMR variant share the 1 GPT + 9 Qwen initialization,

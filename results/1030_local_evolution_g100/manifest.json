@@ -1,0 +1,163 @@
+{
+  "schema_version": "eagle-experiment-results-v2",
+  "experiment": "1030_local_evolution_g100",
+  "files": {
+    "points": "points.csv",
+    "aggregates": "aggregates.csv",
+    "deltas": "deltas.csv",
+    "opponents": "opponents.csv",
+    "fixed_coverage": "fixed_coverage.csv",
+    "self_play": "self_play.png",
+    "fixed": "fixed.png",
+    "diversity": "diversity.png"
+  },
+  "tables": {
+    "points": {
+      "sha256": "e58870444647decb3ae792bb6903973a11ffdc496916fe93f4900ebd79321eba",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "requested_generation": "integer",
+        "seed": "integer",
+        "value": "number"
+      }
+    },
+    "opponents": {
+      "sha256": "f3bcc9c61e34bd2fe9f60c1bea6d8fff380e499cc9fefff592290f4a241b1407",
+      "types": {
+        "counted": "integer",
+        "draws": "integer",
+        "errors": "integer",
+        "generation": "integer",
+        "losses": "integer",
+        "mean_seed_win_rate": "number",
+        "score_count": "integer",
+        "seed": "integer",
+        "seeds": "json",
+        "win_rate": "number",
+        "wins": "integer"
+      }
+    },
+    "fixed_coverage": {
+      "sha256": "ef9eb5b0e6002303fb3bb4b2f3e644a92833827197fb421b0e1d4dd0db444ce3",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "seed": "integer"
+      }
+    }
+  },
+  "dashboard": {
+    "selected": [
+      {
+        "experiment": "1030_local_evolution_g100",
+        "treatment": "local_ea",
+        "label": "G100 · 1030 純 local EA",
+        "seed": 8,
+        "run_id": "20261030_121958_452560",
+        "status": "archived",
+        "latest_generation": 100,
+        "planned_generation": 100,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1030_local_evolution_g100",
+        "treatment": "local_ea",
+        "label": "G100 · 1030 純 local EA",
+        "seed": 9,
+        "run_id": "20261031_052530_554403",
+        "status": "archived",
+        "latest_generation": 100,
+        "planned_generation": 100,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      },
+      {
+        "experiment": "1030_local_evolution_g100",
+        "treatment": "local_ea",
+        "label": "G100 · 1030 純 local EA",
+        "seed": 10,
+        "run_id": "20261031_213830_001183",
+        "status": "archived",
+        "latest_generation": 100,
+        "planned_generation": 100,
+        "indexed": false,
+        "availability": {
+          "committed_generation": false,
+          "search_metrics": true,
+          "fixed": true,
+          "final": true
+        },
+        "replicate_index": null
+      }
+    ],
+    "treatments": [
+      {
+        "experiment": "1030_local_evolution_g100",
+        "treatment": "local_ea",
+        "label": "G100 · 1030 純 local EA",
+        "expected_seeds": [
+          8,
+          9,
+          10
+        ],
+        "comparison": {
+          "initialization": "10 seeded local genomes",
+          "initialization_group": "10 seeded local genomes",
+          "short_name": "G100 · 1030 純 local EA",
+          "chart_name": "local_ea",
+          "evolution": "本地演化（無 LLM）",
+          "local_llm_evolution": "no"
+        }
+      }
+    ],
+    "protocols": {
+      "1030_local_evolution_g100-self_play-reported": {
+        "definition": "Historical self_play metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1030_local_evolution_g100-diversity-reported": {
+        "definition": "Historical diversity metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1030_local_evolution_g100-fixed-reported": {
+        "definition": "Historical fixed metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "1030_local_evolution_g100-final-reported": {
+        "definition": "Historical final metrics as recorded by the experiment report",
+        "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      }
+    },
+    "issues": [
+      "保存原報告中逐 seed 的 G0、G100 指標。中間固定對手 checkpoints 只留三 seed 平均，請參閱 1030 報告。"
+    ],
+    "fixed_opponents": []
+  },
+  "definitions": {
+    "generation": "Committed search population generation or evaluated benchmark checkpoint.",
+    "aggregation": "Equal-weight seed mean; sample standard deviation; observed min and max.",
+    "delta": "Treatment minus baseline for the same seed and evaluated generation.",
+    "win_rate": "Wins divided by wins, draws and losses. Errors are counted separately."
+  },
+  "filters": {
+    "statistics": {
+      "fixed": "representative"
+    },
+    "include_all_seeds": true
+  },
+  "display_name": "歷史 · 1030 純 local EA · G100"
+}

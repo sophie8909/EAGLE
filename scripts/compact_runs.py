@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Create portable run summaries and remove reproducible execution debris.
 
-The source ``runs`` tree is local evidence, not the portable analysis layer.
+The source ``runs`` tree is local evidence for the portable analysis layer.
 This command materializes the static analysis report and a short run note,
 then keeps only metadata, compact generation snapshots, candidate metadata,
 analysis outputs, and evaluation summaries.  It never touches active runs
-unless ``--include-active`` is explicitly supplied.
+unless ``--include-active`` is explicitly supplied. Published runs retain their
+execution evidence.
 """
 from __future__ import annotations
 
@@ -131,7 +132,7 @@ def _covered_run_ids(results_root: Path) -> set[str]:
             if isinstance(row, dict) and isinstance(row.get("run_id"), str):
                 covered.add(row["run_id"])
         dashboard = payload.get("dashboard", {}) if isinstance(payload, dict) else {}
-        for row in dashboard.get("runs", []) if isinstance(dashboard, dict) else []:
+        for row in dashboard.get("selected", dashboard.get("runs", [])) if isinstance(dashboard, dict) else []:
             if isinstance(row, dict) and isinstance(row.get("run_id"), str):
                 covered.add(row["run_id"])
     return covered
@@ -151,9 +152,7 @@ def compact_run(
         print(f"SKIP active/non-terminal: {run_dir} ({status})")
         return 0
     if run_dir.name in covered_run_ids:
-        print(f"DELETE covered run: {run_dir}")
-        if not dry_run:
-            shutil.rmtree(run_dir)
+        print(f"SKIP published run; keep local execution evidence: {run_dir}")
         return 0
     print(f"PROCESS {run_dir} ({status})")
     if not dry_run:

@@ -125,6 +125,21 @@ class ExperimentMetricsTests(unittest.TestCase):
         self.assertFalse(any(row["metric"] == "final" for row in result["points"]))
         self.assertFalse(result["opponents"])
 
+        recovered = "final_test/harvest_recovery"
+        self.write(f"{recovered}/final_test_summary.json", summary)
+        self.write(f"{recovered}/cross_generation/fixed_evaluation_summary.json", {
+            "schema_version": FIXED_SCHEMA, "selection_mode": "generation_representative",
+            "protocol": self.protocol, "status": "complete",
+            "rows": [{"generation": 0, "candidate_id": "a", "status": "complete", "errors": 0,
+                      "expected_matches": 2, "completed_matches": 2, "mean_match_score": 9}],
+        })
+        self.write(f"{recovered}/progress.json", {"status": "running", "remaining_errors": 0})
+        self.assertFalse(any(row["metric"] == "final" for row in read_metrics(self.run)["points"]))
+        self.write(f"{recovered}/progress.json", {"status": "complete", "remaining_errors": 0})
+        points = [row for row in read_metrics(self.run)["points"] if row["metric"] in {"final", "fixed"}]
+        self.assertEqual({row["metric"] for row in points}, {"final", "fixed"})
+        self.assertTrue(all(row["source"].startswith(recovered + "/") for row in points))
+
 
 if __name__ == "__main__":
     unittest.main()

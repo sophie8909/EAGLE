@@ -1,0 +1,8 @@
+experiment,generation,max,metric,min,missing_seeds,n,opponent,protocol,sd,seeds,statistic,treatment,value
+1030_local_evolution_g100,0,-36.902,self_play,-57.007,[],3,,1030_local_evolution_g100-self_play-reported,10.059130595301628,"[8, 9, 10]",best,local_ea,-46.74366666666666
+1030_local_evolution_g100,100,28.432,self_play,11.798,[],3,,1030_local_evolution_g100-self_play-reported,8.344714814380017,"[8, 9, 10]",best,local_ea,19.722666666666665
+1030_local_evolution_g100,100,27.4,self_play,11.095,[],3,,1030_local_evolution_g100-self_play-reported,8.892289150344434,"[8, 9, 10]",mean,local_ea,17.197333333333333
+1030_local_evolution_g100,100,0.0222,diversity,0,[],3,,1030_local_evolution_g100-diversity-reported,0.012817175976009693,"[8, 9, 10]",mean,local_ea,0.0074
+1030_local_evolution_g100,100,36.118,fixed,5.835,[],3,,1030_local_evolution_g100-fixed-reported,15.164513718986619,"[8, 9, 10]",representative,local_ea,21.45866666666667
+1030_local_evolution_g100,100,36.118,final,5.835,[],3,,1030_local_evolution_g100-final-reported,15.164513718986619,"[8, 9, 10]",score,local_ea,21.45866666666667
+1030_local_evolution_g100,100,0.6566666666666666,final,0.5116666666666667,[],3,,1030_local_evolution_g100-final-reported,0.0728583099813146,"[8, 9, 10]",win_rate,local_ea,0.5883333333333334
