@@ -10,9 +10,12 @@
 |---|---|---:|---:|---:|---:|
 | [1114｜10 Qwen 初始＋純 EA](../results/1114_qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 600 | 1656／37／1307 | 55.20% | 13.24 |
 | [1122｜1 GPT＋9 Qwen 初始＋純 EA](../results/1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 300 | 836／71／593 | 55.73% | 17.28 |
+| [1122-WMR｜每 5 代補強最弱對局](../results/1122-wmr/README.md) | 8–10／G50 | 300 | 549／51／300 | 61.00% | 29.22 |
 | [單一 GPT baseline](../results/gpt_baseline_gen0/README.md) | 8／G0 | 600 | 265／10／325 | 44.17% | −9.51 |
 
 1114、1122 各有五個 seeds 完成搜尋、終測與跨世代固定評估。兩組終測場次和評估協定不同，上表呈現各自的結果，正式配對比較需要同一套協定。單一 GPT baseline 只有 seed 8 的 G0 單點。發布的 seed 8 已分別選用 1114 的 11/21 WSL 重跑與 1122 的 11/23 完整重跑。[結果包與 GUI 說明](../results/README.md)
+
+1122-WMR 的 seeds 8–10 各完成 110 筆跨世代固定評估。實驗設定涵蓋 seeds 8–12，目前缺少兩個 WMR seeds 的來源結果。[WMR 設定](../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml)
 
 ### Original 與 Diversity control
 
@@ -41,7 +44,6 @@
 
 | 實驗 | 可查閱的內容 |
 |---|---|
-| [1122-WMR｜Weakest Matchup Repair](../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml) | 1 GPT＋9 Qwen，設定 seeds 8–12、G50、每 5 代修補一次最弱對局；本次盤點未找到此組 run 或發布結果。 |
 | [1113｜初始化與多樣性控制](../Meeting/1113/report.md) | 10 GPT 對 1 GPT＋9 local 的 G100 比較有 seeds 8–10，G50 比較有 seeds 8、9。另有 Original 對 Diversity control 的 G50 seeds 8、9。 |
 | [1030｜GPT slot-selection ablation](../configs/experiments/1030_gpt_framework_slot_ablation_seed8_10/RESULTS.md) | 單一 GPT、純 local evolution、GPT 初始個體加 local evolution 的歷史結果。 |
 | 9–10 月早期實驗 | Code Reflection、生成模型、framework stability、nearest 與 reflection。見 [0907 後結果](../docs/experiment_results_after_0907.md)、[10/29 實驗比較](../Meeting/20261029_experiment_comparison/source_report.md) 及下方快照。 |
