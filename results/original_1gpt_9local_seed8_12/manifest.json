@@ -13,7 +13,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "122b857586500ffa321146065726db1d96436cf14a17ac0b1d0c82c162a9e41e",
+      "sha256": "1884c874866e2391e6297c6400592008b31d02abfca176e5ce76e6c493b63ea6",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -210,24 +210,6 @@
         ],
         "rounds_per_map": 3,
         "swap_player_sides": true
-      },
-      "4428f75d19d2e9abc064a7488f6e2c907c26accaa92a951b1bf66292edf3fec7": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-521b8446d29495d2",
-        "dataset_sha256": "255bca8b3c6b8414034dab2b00bf5f4f866fb39701b30fe10b46fa3254ab0110",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
       },
       "5e258946898490383e9283157a4d8d64770b3661385a66a244a03deec9a9d425": {
         "definition": "eagle-generation-metrics-v1 strategy_diversity"
@@ -464,42 +446,6 @@
         "worker_rush_source_sha256": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
         "match_timeout_seconds": 120.0
       },
-      "514de2819f5e48ec69bc5be7b3d59195b57c22319a25b725d47511876b9fa189": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-647909c24f554ae5",
-        "dataset_sha256": "a405f9d429a1a6cc953889265836e7fe9b7c2b59125b3a83b383a70012f38549",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
-      },
-      "bf168064621537a45b962533bf1c97a3c81148bddbb1a8eb558e06dbb58ed508": {
-        "definition": "eagle-semantic-distance-pair-v1",
-        "distance": "normalized Hamming",
-        "dataset_id": "semantic-probes-d1f21089ac4baf6c",
-        "dataset_sha256": "4be77dd35cbc07deaf461a9e81494112daaf8bcff998b2d6f277746e085df2b2",
-        "normalization_version": "microrts-player-action-v1",
-        "probe_ids": [
-          "map_1_basesWorkers8x8:early:p0",
-          "map_1_basesWorkers8x8:mid:p0",
-          "map_1_basesWorkers8x8:late:p0",
-          "map_2_basesWorkers16x16:early:p0",
-          "map_2_basesWorkers16x16:mid:p0",
-          "map_2_basesWorkers16x16:late:p0",
-          "map_3_basesWorkers24x24:early:p0",
-          "map_3_basesWorkers24x24:mid:p0",
-          "map_3_basesWorkers24x24:late:p0"
-        ]
-      },
       "1108_gpt_vs_local_50x10_seed8_9-self_play-reported": {
         "definition": "Historical self_play metrics as recorded by the experiment report",
         "provenance": "Report and CSV archive. Full runtime hashes unavailable."
@@ -511,10 +457,55 @@
       "1108_gpt_vs_local_50x10_seed8_9-final-reported": {
         "definition": "Historical final metrics as recorded by the experiment report",
         "provenance": "Report and CSV archive. Full runtime hashes unavailable."
+      },
+      "79a1d112b96d3978ed872b114eaff29e46dc175da4990a579e24d11a6a19a96e": {
+        "definition": "eagle-semantic-distance-pair-v1",
+        "distance": "normalized Hamming",
+        "normalization_version": "microrts-player-action-v1",
+        "probe_ids": [
+          "map_1_basesWorkers8x8:early:p0",
+          "map_1_basesWorkers8x8:mid:p0",
+          "map_1_basesWorkers8x8:late:p0",
+          "map_2_basesWorkers16x16:early:p0",
+          "map_2_basesWorkers16x16:mid:p0",
+          "map_2_basesWorkers16x16:late:p0",
+          "map_3_basesWorkers24x24:early:p0",
+          "map_3_basesWorkers24x24:mid:p0",
+          "map_3_basesWorkers24x24:late:p0"
+        ],
+        "probe_source_sha256": "0ba22ef9dc7e72c8b8d99085426a78425305480dfd0dd3772138e0ec1dd52915",
+        "probe_state_sha256": [
+          "40ac5b9f061b21cd1d1317dd8b027f10d2406f6bf9be2db04dad1ecc612d442a",
+          "2546ca28df85d40d21f99fc0ef7cb372bebab05ed732d7ee29339352aeedeffd",
+          "a25186376b56f56e663171a0f5959870a9bb5e045ab1ab6e0fae9eced033057f",
+          "fda2e958a240e33ee0e1c890fa9096dc9f6d0cf6b1d589bfce63354dfa2925c1",
+          "3fe3c6043241c5938930e42bae751666ea3e0d4146bd3532fbcbbc29cfd8b9de",
+          "251193512e831154be238f43c8253c425cf34e281516d96b2a2ca818d4e94a3e",
+          "fe962545eba70817421f5d2d29a6d76e3cb7c07027f378bc77b527ab5ba2514b",
+          "b9007efd0ee3506aedf0be5da664b5b6f00bb3a2a8c272ad67a3d8f6689289e2",
+          "2ac3289f5482afa15e7bdce4dd2e19431af3dd6df41d11d139bb10c99acc4e23"
+        ],
+        "runtime_sources": {
+          "src/ai/RandomBiasedAI.java": "397b6c5a5cf42319ee591bf3dabf9c44dc54976ba05e95bb903d9be3b0c644c1",
+          "src/ai/abstraction/AbstractionLayerAI.java": "f12c7ac1c0c2cd84da350d539f6cd51b5acb374495018245cd07c3676f2f0038",
+          "src/ai/abstraction/HeavyRush.java": "96d0b123c0863efc6d0c827ac21efbf6e0a7ff5849d9a28009f8c75124898bd7",
+          "src/ai/abstraction/LightRush.java": "f9e103ec0437f753649a9050dd0c067f2ad4ee0065cddaf12afbcbd3bd87da60",
+          "src/ai/abstraction/WorkerRush.java": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
+          "src/rts/GameState.java": "33000ba4416e31d609cdd786262ac2b6d91df65edad75fe7907a9383b15ad62f",
+          "src/rts/PlayerActionGenerator.java": "2d4396c489fdb3522327c6300350edb9af34a8445d955469baf19d7237062853",
+          "src/rts/RandomSource.java": "63bb6f99a59990c4f238b011ee9e12455bbdcb236be25424d0568cc72037fb67",
+          "src/rts/UnitAction.java": "fa66a953f582010e3616bf4ff3dec98e0dcfb459947d3431f0e086e2d8df8463",
+          "src/util/Sampler.java": "79c9f11a72f92f15e42d9bc98fe8b6d9eb92768868d5b1a1e9387a2aba277706"
+        }
       }
     },
     "issues": [
-      "Seeds 8–9 有搜尋曲線、全族群固定對手分數與終測勝和敗。終測平均分數與逐對手明細僅有 seeds 10–12。"
+      "Seeds 8–9 有搜尋曲線、全族群固定對手分數與終測勝和敗。終測平均分數與逐對手明細僅有 seeds 10–12。",
+      "final/win_rate: incompatible recorded definitions differ in candidate_sides, definition, games_per_side_per_map, maps, match_timeout_seconds, matches_per_representative, microrts_identity, opponents, provenance, scoring, seed_identity, seed_root_policy, seed_scheme, selection_mode, support_identity, worker_rush_source_sha256.",
+      "fixed/best: incompatible recorded definitions differ in candidate_sides, definition, games_per_side_per_map, maps, match_timeout_seconds, matches_per_representative, microrts_identity, opponents, provenance, scoring, seed_identity, seed_root_policy, seed_scheme, selection_mode, support_identity, worker_rush_source_sha256.",
+      "fixed/mean: incompatible recorded definitions differ in candidate_sides, definition, games_per_side_per_map, maps, match_timeout_seconds, matches_per_representative, microrts_identity, opponents, provenance, scoring, seed_identity, seed_root_policy, seed_scheme, selection_mode, support_identity, worker_rush_source_sha256.",
+      "self_play/best: incompatible recorded definitions differ in definition, maps, provenance, rounds_per_map, scoring, swap_player_sides.",
+      "self_play/mean: incompatible recorded definitions differ in definition, maps, provenance, rounds_per_map, scoring, swap_player_sides."
     ],
     "fixed_opponents": [
       "allinbot",
