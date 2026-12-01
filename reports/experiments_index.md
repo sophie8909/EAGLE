@@ -8,8 +8,8 @@
 
 | 實驗 | Seeds／世代 | 每 seed 終測場次 | 合計勝／和／敗 | 勝率 | 終測平均分數 |
 |---|---|---:|---:|---:|---:|
-| [1114｜10 Qwen 初始＋純 EA](../results/1114_qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 600 | 1656／37／1307 | 55.20% | 13.24 |
-| [1122｜1 GPT＋9 Qwen 初始＋純 EA](../results/1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 300 | 836／71／593 | 55.73% | 17.28 |
+| [Qwen Init](../results/1114_qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 600 | 1656／37／1307 | 55.20% | 13.24 |
+| [GPT + Qwen Init](../results/1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 300 | 836／71／593 | 55.73% | 17.28 |
 | [1122-WMR｜每 5 代補強最弱對局](../results/1122-wmr/README.md) | 8–10／G50 | 300 | 549／51／300 | 61.00% | 29.22 |
 | [單一 GPT baseline](../results/gpt_baseline_gen0/README.md) | 8／G0 | 600 | 265／10／325 | 44.17% | −9.51 |
 

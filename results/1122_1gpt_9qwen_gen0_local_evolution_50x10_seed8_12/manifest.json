@@ -16,7 +16,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "seed": 8,
         "run_id": "20261123_103308_203193",
         "status": "complete",
@@ -33,7 +33,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "seed": 9,
         "run_id": "20261123_203052_299554",
         "status": "complete",
@@ -50,7 +50,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "seed": 10,
         "run_id": "20261124_042500_909326",
         "status": "complete",
@@ -67,7 +67,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "seed": 11,
         "run_id": "20261124_143551_906208",
         "status": "complete",
@@ -84,7 +84,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "seed": 12,
         "run_id": "20261125_002821_787030",
         "status": "complete",
@@ -103,7 +103,7 @@
       {
         "experiment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
         "treatment": "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12",
-        "label": "1 GPT＋9 Qwen 初始＋純 EA",
+        "label": "GPT + Qwen Init",
         "expected_seeds": [
           8,
           9,
@@ -112,9 +112,9 @@
           12
         ],
         "comparison": {
-          "name": "1 GPT＋9 Qwen 初始＋純 EA",
-          "short_name": "1 GPT＋9 Qwen 初始＋純 EA",
-          "chart_name": "1 GPT + 9 Qwen init · EA only",
+          "name": "GPT + Qwen Init",
+          "short_name": "GPT + Qwen Init",
+          "chart_name": "GPT + Qwen Init",
           "id": "1_gpt_9_qwen_initial__game_performance_plus_diversity_per_generation__local_ea__no__no_reflection__f674a580f0",
           "initialization_group": "1 GPT + 9 Qwen",
           "evolution": "本地演化（無 LLM）",
@@ -425,7 +425,7 @@
   "filters": {
     "include_all_seeds": true
   },
-  "display_name": "1 GPT＋9 Qwen 初始＋純 EA",
+  "display_name": "GPT + Qwen Init",
   "tables": {
     "points": {
       "sha256": "08e6520d5cd37e9536dcab1ac397698ebd96db57aed54a831625ae6772e759ef",

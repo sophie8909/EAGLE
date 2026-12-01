@@ -6,8 +6,8 @@
 | --- | --- | ---: |
 | [Original](original_1gpt_9local_seed8_12/) | Seeds 8–12，G50 | 600 |
 | [Diversity control](diversity_control_1gpt_9local_seed8_12/) | Seeds 8–12，G50；seed 11 採修復版 | 600 |
-| [1114｜10 Qwen 初始＋純 EA](1114_qwen_gen0_local_evolution_50x10_seed8_12/) | Seeds 8–12，G50；seed 8 採 11/21 WSL 重跑 | 600 |
-| [1122｜1 GPT＋9 Qwen 初始＋純 EA](1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/) | Seeds 8–12，G50；seed 8 採 11/23 完整重跑 | 300 |
+| [Qwen Init](1114_qwen_gen0_local_evolution_50x10_seed8_12/) | 1114，10 Qwen 初始，seeds 8–12／G50；seed 8 採 11/21 WSL 重跑 | 600 |
+| [GPT + Qwen Init](1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/) | 1122，1 GPT＋9 Qwen 初始，seeds 8–12／G50；seed 8 採 11/23 完整重跑 | 300 |
 | [1122-WMR｜每 5 代補強最弱對局](1122-wmr/) | Seeds 8–10，G50；seeds 11–12 待補 | 300 |
 | [單一 GPT baseline](gpt_baseline_gen0/) | Seed 8，G0 | 600 |
 | [GPT 初始化比較 · G100](g100_gpt_initialization_comparison/) | Seeds 8–10，代表個體固定評估曲線及終測 | 600 |
