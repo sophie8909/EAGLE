@@ -7,6 +7,8 @@
 
 每組跑 seed 10、11、12，各一次。兩組共用原始 frozen GPT genome 和 framework
 bundle，另外 9 個初始 genome 依 seed 產生。族群大小為 10，演化至 G50。
+兩組的 `framework.evolution_mode: local` 在 G1–G50 執行 framework slot crossover
+與 mutation。G0 載入 frozen GPT genome，整次執行的模型呼叫數為零。
 固定對手終測維持每個 seed 600 場。
 
 Survivor selection 由各版程式決定。請透過各自的歷史 runtime 啟動 YAML。

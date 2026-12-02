@@ -130,9 +130,6 @@ public class Harvest extends AbstractAction  {
          // ✅ Track full harvest cycle:
          System.out.println("Resources carried: " + unit.getResources());
          System.out.println("Current position: (" + unit.getX() + "," + unit.getY() + ")");
-         System.out.println("Target: (" + target.getX() + "," + target.getY() + "), Base: (" + base.getX() + "," + base.getY() + ")");
-
-
          UnitAction moveOrAction = null;
 
          if (unit.getResources() == 0) {

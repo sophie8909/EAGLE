@@ -9,6 +9,7 @@
 *{box-sizing:border-box}body{margin:0}header{background:#173b46;color:white;padding:22px 4vw;display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#c5d8dc}header span{font-size:12px;border:1px solid #73959c;border-radius:20px;padding:6px 12px}
 main{max-width:1550px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:white;border:1px solid #d9e2e5;border-radius:12px;padding:22px;min-width:0}h2{font-size:18px;margin:0 0 15px}h3{font-size:14px;margin:16px 0 10px;color:#38636e}p{line-height:1.6}.hint{font-size:12px;color:#607984;margin:8px 0 14px}.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>label{flex:1;min-width:130px}label{display:block;font-size:12px;color:#47606b}input,select,textarea,button{font:inherit}input,select,textarea{display:block;width:100%;border:1px solid #bdcdd2;border-radius:5px;background:#fff;color:#203340;padding:8px;margin-top:5px;min-width:0}input[type=checkbox]{display:inline;width:auto;margin:0 6px 0 0;vertical-align:middle}button{border:1px solid #b2c8ce;background:#eef4f5;color:#214957;border-radius:5px;padding:9px 13px;cursor:pointer;white-space:nowrap}button.primary{background:#176879;border-color:#176879;color:white}button.danger{color:#aa3c30;background:#fff5f3;border-color:#dfb5b0}button:disabled{opacity:.45;cursor:default}button:hover:enabled{filter:brightness(.96)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #1f98b1;outline-offset:2px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}.toolbar label{font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field small{display:block;color:#7b8d95;font-size:11px;margin-top:4px;overflow-wrap:anywhere}.wide{grid-column:1/-1}details{border-top:1px solid #e2e9eb;margin-top:16px;padding-top:13px}summary{cursor:pointer;color:#38636e;font-weight:600}textarea{font-family:Consolas,monospace;font-size:12px;line-height:1.6;resize:vertical}#yaml{min-height:430px}#form{max-height:610px;overflow:auto;padding:0 8px 4px 0}#message{position:sticky;top:0;z-index:2;max-width:1506px;margin:12px auto 0;padding:12px 18px;background:#e3f3ed;border:1px solid #b6d9cd;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}#message.error{background:#fff0ed;border-color:#e0b5ad;color:#973d31}#message[hidden]{display:none}.status{padding:8px 12px;border-radius:6px;background:#edf4f5;margin:12px 0;white-space:pre-wrap;font-size:12px;line-height:1.7}pre{background:#172a34;color:#d7e4e9;white-space:pre-wrap;overflow:auto;height:240px;padding:14px;border-radius:7px;font:12px/1.6 Consolas,monospace;margin:10px 0 0;overflow-wrap:anywhere}.logfile{font-size:11px;color:#70828c;overflow-wrap:anywhere}.tabs{margin:14px 0}.tabs button[aria-pressed=true]{background:#dcecf0;border-color:#77a7b3}.watch-controls{margin-top:14px}.pill{display:inline-block;background:#e8f1f2;color:#3e6470;border-radius:5px;padding:3px 7px;font-size:11px}footer{padding:0 24px 22px;color:#70828c;font-size:12px;text-align:center}@media(max-width:1000px){main{grid-template-columns:1fr}#form{max-height:520px}}@media(max-width:520px){main{padding:12px}.panel{padding:15px}.grid{grid-template-columns:1fr}header{padding:18px}header span{display:none}}
 .job-progress{margin:10px 0}.job-progress p{margin:0 0 5px;font-size:12px;color:#38636e;font-variant-numeric:tabular-nums}.job-progress progress{display:block;width:100%;height:7px;accent-color:#176879}
+.queue-list{padding-left:26px;margin:10px 0}.queue-list li{padding:9px 0;border-bottom:1px solid #e2e9eb}.queue-item{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.queue-item strong,.queue-item small{overflow-wrap:anywhere}.queue-item small{display:block;color:#607984;margin-top:3px}.queue-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.queue-controls button{padding:5px 9px}.queue-error{color:#973d31;margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -30,20 +31,26 @@ main{max-width:1550px;margin:auto;padding:22px;display:grid;grid-template-column
   <div id="server-status" class="status">尚未啟動 LLM server</div>
   <pre id="server-log" aria-label="LLM server 輸出"></pre><p id="server-file" class="logfile"></p>
  </details>
- <details open><summary>啟動實驗</summary>
-  <p class="hint">以目前編輯內容建立獨立快照後啟動，日後編輯不會改到執行中的實驗。一次執行一個實驗，可包含多個 runs。</p>
-  <p class="hint">關閉瀏覽器或啟動視窗後，實驗會繼續跑。用相同連接埠重開 GUI，就會顯示執行中的實驗進度與日誌。按「停止實驗」或在 GUI 終端按 Ctrl+C 可中止。</p>
-  <p class="hint">預設自動啟動並管理本機 LLM，實驗結束時釋放。Windows 若由其他軟體開好 server，請勾選「只連線」；該服務不會被重啟或關閉。兩台分別設定不同 random_seeds，其他實驗參數保持相同；非空清單會優先於 random_seed。</p>
+ <details open><summary>實驗佇列</summary>
+  <p class="hint">從編輯器加入時會保存目前的設定與執行選項。啟動後依序執行，每項可以包含多個 Run。等待中的項目可調整順序。</p>
   <div class="toolbar"><label><input type="checkbox" id="connect-only">只連線（server 已由其他軟體開啟）</label><label><input type="checkbox" id="mock">Mock（不呼叫模型）</label><label><input type="checkbox" id="skip-final">略過 Final Test</label></div>
   <label id="llm-server-address-field" hidden>LLM server 網址
    <input id="llm-server-address" type="text" inputmode="url" spellcheck="false" autocomplete="off"
           placeholder="例如 http://192.168.1.136:1234（留空則沿用實驗設定）">
   </label>
-  <div class="toolbar"><button id="start" class="primary" disabled>啟動目前設定</button><button id="stop-experiment" class="danger" disabled>停止實驗</button></div>
-  <h3>繼續實驗（Resume）</h3>
-  <p class="hint">單一 Run 使用已儲存的設定。批次使用設定資料夾的 experiment.yaml 索引。兩者皆套用上方勾選的執行選項。</p>
-  <div class="row"><label>單一 Run<select id="resume-run"></select></label><button id="resume" disabled>繼續此 Run</button></div>
-  <div class="row"><label>實驗批次<select id="resume-batch"></select></label><button id="resume-batch-button" disabled>繼續此批次</button><button id="refresh-batches">刷新批次</button></div>
+  <div class="toolbar">
+   <button id="queue-add" disabled>加入目前設定</button>
+   <button id="queue-continue" class="primary" disabled>啟動佇列</button>
+   <button id="queue-pause" class="danger" disabled>暫停佇列</button>
+  </div>
+  <p id="queue-summary" class="hint" role="status"></p>
+  <ol id="queue-items" class="queue-list" aria-label="實驗執行順序"></ol>
+  <details id="queue-history" hidden><summary id="queue-history-label">已完成</summary><ol id="queue-completed" class="queue-list"></ol></details>
+  <details><summary>加入既有 Run 或批次</summary>
+   <p class="hint">匯入使用已儲存的設定。之後按「繼續」即可接回中斷的項目。</p>
+   <div class="row"><label>單一 Run<select id="resume-run"></select></label><button id="resume" disabled>將 Run 加入佇列</button></div>
+   <div class="row"><label>實驗批次<select id="resume-batch"></select></label><button id="resume-batch-button" disabled>將批次加入佇列</button><button id="refresh-batches">刷新批次</button></div>
+  </details>
   <div id="experiment-status" class="status" role="status">正在確認實驗狀態…</div>
   <div id="experiment-progress" class="job-progress" hidden>
    <p id="experiment-progress-label" aria-live="polite"></p>
@@ -80,9 +87,16 @@ const csrf='__CSRF_TOKEN__';
 let meta, payload={}, originalText='', editing='form', dirty=false, loaded=false, runData={generations:[],pending:[]}, jobRunning=false, serverRunning=false, matchRunning=false, refreshing=false;
 let fastJobs=true, jobsRefreshing=false, experimentStatusKnown=false, experimentRevision=0, legacyStatus=null;
 let legacyLog=null, legacyOutput=null, legacyProgress={};
+let queue=null, queueSignature='', queueBusy=false;
+let loadedConfigPath='';
 async function api(path,body,signal){
  const response=await fetch(path,body===undefined?{signal}:{method:'POST',headers:{'Content-Type':'application/json','X-Eagle-Token':csrf},body:JSON.stringify(body)});
- const data=await response.json();if(!response.ok)throw new Error(data.error||response.statusText);return data;
+ const data=await response.json();
+ if(response.status===403&&data.error==='Request must originate from the local GUI.'){
+  throw new Error('此分頁的 GUI 憑證已失效。請重新整理頁面，再送出指令。');
+ }
+ if(!response.ok)throw new Error(data.error||response.statusText);
+ return data;
 }
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';$('message').hidden=false;}
 function action(id,fn){$(id).addEventListener('click',async()=>{const button=$(id);button.disabled=true;try{await fn();}catch(error){message(error.message,true);}finally{button.disabled=false;updateButtons();}});}
@@ -99,6 +113,11 @@ function deleteAt(path){const keys=path.split('.');let parent=payload;for(const 
 const labels={experiment_name:'實驗名稱',generations:'演化代數（另含第 0 代）',population_size:'族群大小',runs:'每個 seed 的重複次數',random_seed:'隨機種子（無清單時使用）',random_seeds:'本機種子清單（優先使用）',use_remote_llm:'使用 remote_model（預設停用）',crossover_rate:'交配機率',mutation_rate:'突變機率',stagnation_generations:'停滯代數上限',java_materialization_mode:'Java 產生方式',candidate_java_mode:'Java 繼承方式',initial_population_mode:'初始族群方式',parent_evaluation_mode:'父代評估方式',reflection_operator_mode:'Reflection 選擇方式',execution_mode:'執行模式',tick_limit:'預設 ticks 上限',match_timeout_seconds:'每場逾時（秒）','evaluation.mode':'評估方式','evaluation.rounds_per_map':'每張地圖回合數','evaluation.swap_player_sides':'交換陣營','llm.match_commentator.enabled':'啟用 Match Commentator',runs_dir:'實驗輸出根目錄',microrts_dir:'MicroRTS 目錄'};
 labels['evaluation.match_execution']='MicroRTS 對戰執行方式';
 labels['evaluation.parallel_match_workers']='MicroRTS 平行對戰執行緒數';
+labels['evaluation.self_play_survivor_policy']='Self-play 留存規則';
+labels['framework.weakest_matchup_repair_interval']='WMR 的 LLM 反思間隔（代）';
+labels['framework.weakest_matchup_repair_variant']='WMR 反思版本';
+labels.resume_checkpoint_mode='續跑存檔間隔';
+const checkpointOptions={auto:'自動（依各代是否呼叫 LLM）',candidate:'逐個體',generation:'每代'};
 function renderForm(){
  const form=$('form');form.replaceChildren();const groups=new Map();
  const defaults=meta.forms.defaults;
@@ -116,8 +135,10 @@ function renderForm(){
   const field=document.createElement('label');field.className='field';field.append(document.createTextNode(labels[path]||path.split('.').at(-1)));
   let input;const choices=meta.forms.choices[path];
   if(choices||typeof value==='boolean'){
-   input=document.createElement('select');const values=choices||[true,false];input.add(new Option('未指定（沿用 config 預設）',''));
-   for(const item of values)input.add(new Option(typeof item==='boolean'?(item?'啟用':'停用'):item,String(item)));
+   input=document.createElement('select');const values=choices||[true,false];
+   input.add(new Option(path==='resume_checkpoint_mode'?checkpointOptions.auto+' · 預設':'未指定（沿用 config 預設）',''));
+   for(const item of values)input.add(new Option(typeof item==='boolean'?(item?'啟用':'停用'):
+    path==='resume_checkpoint_mode'?checkpointOptions[item]:item,String(item)));
    if(!values.map(String).includes(String(value)))input.add(new Option(String(value),String(value)));
    input.value=explicit?String(value):'';input.onchange=()=>{if(input.value==='')deleteAt(path);else setAt(path,typeof value==='boolean'?input.value==='true':input.value);markDirty();};
   }else if(value===null||typeof value==='object'){
@@ -149,6 +170,7 @@ async function switchEditor(mode){
 async function loadConfig(){
  if(dirty&&!confirm('載入其他設定會放棄尚未儲存的變更，繼續？'))return;
  const data=await api('/api/config?path='+encodeURIComponent($('configs').value));
+ loadedConfigPath=data.path;
  payload=data.payload;originalText=data.text;$('yaml').value=data.text;$('save-path').value=data.path;loaded=true;dirty=false;$('dirty').textContent='已載入';renderForm();await refresh();
 }
 function llmServerAddress(){
@@ -185,11 +207,14 @@ function updateButtons(){
  const selected=candidates().find(item=>item.candidate_id===$('candidates').value);
  $('watch').disabled=matchRunning||!selected?.watchable||!$('opponent').value||!$('map').value;
  $('candidate-status').textContent=selected?(selected.watchable?'Java 原始碼已備妥，可編譯觀戰。':'此個體尚無完整 Java 原始碼，或來源不一致，暫時無法觀戰。'):'';
- const experimentIdle=experimentStatusKnown&&!jobRunning;
+ const experimentIdle=experimentStatusKnown&&!jobRunning&&!queue?.enabled;
  $('start-server').disabled=!experimentIdle||serverRunning||!loaded;$('stop-server').disabled=!experimentIdle||!serverRunning;
- $('start').disabled=!experimentIdle||!loaded;$('resume').disabled=!experimentIdle||!$('resume-run').value;
- $('resume-batch-button').disabled=!experimentIdle||!$('resume-batch').value;
- $('stop-experiment').disabled=!jobRunning;$('stop-match').disabled=!matchRunning;
+ $('queue-add').disabled=!queue||queueBusy||!loaded;
+ $('resume').disabled=!queue||queueBusy||!$('resume-run').value;
+ $('resume-batch-button').disabled=!queue||queueBusy||!$('resume-batch').value;
+ $('queue-continue').disabled=!queue||queueBusy||jobRunning||queue.enabled||!queue.items.some(item=>item.status!=='complete');
+ $('queue-pause').disabled=!queue?.enabled||queueBusy;
+ $('stop-match').disabled=!matchRunning;
 }
 async function refreshRun(){
  if(!$('runs').value){runData={generations:[],pending:[]};$('run-status').textContent='選擇一個 Run';}
@@ -262,7 +287,10 @@ function renderExperiment(job,runs=[]){
 function renderJobs(data,revision){
  serverRunning=data.server.running;renderJob('server',data.server);
  matchRunning=data.match.running;renderJob('match',data.match);
- if(revision===experimentRevision)renderExperiment(data.experiment,data.runs??[]);
+ if(revision===experimentRevision&&!queueBusy){
+  renderExperiment(data.experiment,data.runs??[]);
+  renderQueue(data.queue);
+ }
  updateButtons();
 }
 async function refreshJobs(){
@@ -278,10 +306,78 @@ async function refreshJobs(){
   renderJobs(legacyStatus,revision);
  }finally{jobsRefreshing=false;}
 }
-async function experimentAction(path,body){
- const job=await api(path,body);
+function renderQueue(state){
+ if(!state){
+  $('queue-summary').textContent='請重新啟動 EAGLE GUI 服務以載入實驗佇列。';
+  return;
+ }
+ queue=state;
+ const signature=JSON.stringify(state);
+ if(signature===queueSignature)return;
+ queueSignature=signature;
+ const pending=state.items.filter(item=>item.status==='pending');
+ const active=state.items.filter(item=>item.status!=='complete');
+ const complete=state.items.filter(item=>item.status==='complete');
+ const current=active[0];
+ $('queue-continue').textContent=current&&current.status!=='pending'?'繼續':'啟動佇列';
+ $('queue-summary').textContent=!current?'等待加入實驗。':
+  state.enabled?'目前項目完成後會自動執行下一項。關閉瀏覽器後仍會繼續。':
+  current.status==='running'?'正在停止目前項目。':
+  current.status==='failed'?'目前項目執行失敗。按「繼續」重試。':
+  current.status==='paused'?'已暫停。按「繼續」接回目前項目。':'已排好。啟動後會依序執行。';
+ const statuses={pending:'等待中',running:state.enabled?'執行中':'停止中',paused:'已暫停',failed:'失敗',complete:'已完成'};
+ function row(item){
+  const li=document.createElement('li');
+  const line=document.createElement('div');line.className='queue-item';
+  const description=document.createElement('div');
+  const name=document.createElement('strong');name.textContent=item.label;
+  description.append(name);
+  const wmrLite=['wmr-lite-dc','wmr-lite-maxsolve'].includes(item.label);
+  const reflection=wmrLite?'本地 EA，每 5 代加入 Qwen 反思與補強提案':null;
+  const details=[reflection,item.target??item.source,checkpointOptions[item.checkpoint_mode]].filter(Boolean);
+  if(details.length){
+   const note=document.createElement('small');note.textContent=details.join(' · ');description.append(note);
+  }
+  const controls=document.createElement('div');controls.className='queue-controls';
+  const status=document.createElement('span');status.className='pill';status.textContent=statuses[item.status];
+  controls.append(status);
+  if(item.status==='pending'){
+   const position=pending.indexOf(item);
+   for(const [operation,label,disabled] of [['up','上移',position===0],['down','下移',position===pending.length-1],['remove','移除',false]]){
+    const button=document.createElement('button');button.textContent=label;button.disabled=disabled;
+    button.setAttribute('aria-label',label+' '+item.label);
+    button.onclick=()=>queueAction('/api/queue/edit',{id:item.id,operation}).catch(error=>message(error.message,true));
+    controls.append(button);
+   }
+  }
+  line.append(description,controls);li.append(line);
+  if(item.error){
+   const error=document.createElement('p');error.className='queue-error';error.textContent=item.error;li.append(error);
+  }
+  if(item.log){
+   const log=document.createElement('div');log.className='logfile';log.textContent=item.log;li.append(log);
+  }
+  return li;
+ }
+ $('queue-items').replaceChildren(...active.map(row));
+ $('queue-history').hidden=!complete.length;
+ $('queue-history-label').textContent='已完成（'+complete.length+'）';
+ $('queue-completed').replaceChildren(...complete.map(row));
+}
+async function queueAction(path,body){
+ if(queueBusy)return;
+ queueBusy=true;
  experimentRevision++;
- renderExperiment(job);
+ updateButtons();
+ try{
+  const result=await api(path,body);
+  if(result.experiment)renderExperiment(result.experiment);
+  renderQueue(result.queue??result);
+ }finally{
+  experimentRevision++;
+  queueBusy=false;
+  updateButtons();
+ }
 }
 async function refresh(){
  if(refreshing)return;refreshing=true;
@@ -298,7 +394,7 @@ action('load',loadConfig);
 action('reload',async()=>{meta=await api('/api/meta');setOptions($('configs'),meta.configs.map(path=>({value:path,label:path})));message('Config 清單已刷新。');});
 action('form-tab',()=>switchEditor('form'));action('yaml-tab',()=>switchEditor('yaml'));$('yaml').oninput=markDirty;
 action('validate',async()=>{message((await api('/api/validate',await bodyConfig())).message);});
-action('save',async()=>{const data=await api('/api/save',{...await bodyConfig(),path:$('save-path').value});originalText=data.text;payload=data.payload;$('yaml').value=data.text;dirty=false;$('dirty').textContent='已儲存';message('已儲存：'+data.path);});
+action('save',async()=>{const data=await api('/api/save',{...await bodyConfig(),path:$('save-path').value});loadedConfigPath=data.path;originalText=data.text;payload=data.payload;$('yaml').value=data.text;dirty=false;$('dirty').textContent='已儲存';message('已儲存：'+data.path);});
 action('start-server',async()=>{await api('/api/start-server',await bodyConfig());message('LLM server 啟動中，請等日誌顯示 ready。');await refresh();});
 action('stop-server',async()=>{await api('/api/stop-server',{});await refresh();});
 $('connect-only').onchange=()=>{$('llm-server-address-field').hidden=!$('connect-only').checked;};
@@ -312,19 +408,16 @@ $('llm-server-address').oninput=()=>{
   // Allow partial edits. The launch action reports invalid values.
  }
 };
-action('start',async()=>{await experimentAction('/api/start',{...await bodyConfig(),...flags()});message('實驗已啟動。');});
-action('stop-experiment',()=>experimentAction('/api/stop-experiment',{}));
+action('queue-add',async()=>queueAction('/api/queue/add',{...await bodyConfig(),...flags(),path:loadedConfigPath}));
+action('queue-continue',()=>queueAction('/api/queue/continue',{}));
+action('queue-pause',()=>queueAction('/api/queue/pause',{}));
 action('stop-match',async()=>{await api('/api/stop-match',{});await refresh();});
-async function resume(target){
- await experimentAction('/api/resume',{...target,...flags()});
- message('已啟動續跑，進度請查看實驗輸出。');
-}
 function renderBatches(batches){
  setOptions($('resume-batch'),batches.map(path=>({value:path,label:path})),'尚無批次索引');
  updateButtons();
 }
-action('resume',()=>resume({run:$('resume-run').value}));
-action('resume-batch-button',()=>resume({batch:$('resume-batch').value}));
+action('resume',()=>queueAction('/api/queue/import',{run:$('resume-run').value,...flags()}));
+action('resume-batch-button',()=>queueAction('/api/queue/import',{batch:$('resume-batch').value,...flags()}));
 action('refresh-batches',async()=>renderBatches((await api('/api/meta')).batches));
 $('resume-run').onchange=updateButtons;
 $('resume-batch').onchange=updateButtons;

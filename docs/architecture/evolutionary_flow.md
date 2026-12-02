@@ -152,6 +152,13 @@ in a population of ten, then takes the two remaining candidates with the largest
 minimum behavioral distances to those same eight. The diversity seats have no
 fitness threshold.
 
+The optional MaxSolve survivor policy covers the opponents that any evaluated
+parent or offspring can beat. At each step it prefers total coverage among
+candidates that can extend the selected set. Aggregate Game Performance fills
+the remaining seats after the cover is complete. See the
+[self-play selection contract](../eagle_architecture_spec.md#9-evolution-evaluation)
+for the matchup threshold and tie-breaking.
+
 ## Bounded execution
 
 Independent source gates run in two bounded workers and release plans in canonical

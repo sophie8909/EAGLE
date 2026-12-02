@@ -8,7 +8,9 @@ from typing import Callable
 
 import yaml
 
-from eagle.config import ExperimentConfig, normalize_llm_server_url, validate_llm_server_port
+from eagle.config import (
+    ExperimentConfig, WMR_LITE_COMPARISON_NAMES, normalize_llm_server_url, validate_llm_server_port,
+)
 from eagle.runtime import RuntimeManager, runtime_config_from_experiment
 from eagle.experiment_index import (
     EXPERIMENT_INDEX_SCHEMA_VERSION,
@@ -20,7 +22,7 @@ from eagle.final_test import (
     main as final_test_main,
 )
 from eagle.evolution.resume import load_resume_config, resume_search, validate_resume_config
-from eagle.run_artifacts import has_framework_startup_checkpoint, load_manifest
+from eagle.run_artifacts import has_framework_startup_checkpoint, has_startup_checkpoint, load_manifest
 from eagle.evolution.loop import SearchResult
 from eagle.evolution.search import run_search
 
@@ -166,21 +168,50 @@ def _run_final_test_if_eligible(
     if mock or skip_final_test:
         return
     manifest_path = result.run_dir / "manifest.json"
+    experiment_name = None
     if manifest_path.is_file():
         manifest = load_manifest(result.run_dir)
         if manifest.get("status") != "complete":
             print("Status: evolutionary run failed; skipping final test.")
             return
+        experiment_name = manifest.get("experiment_name")
     print("Final test: evaluating the selected candidate", flush=True)
     status = runner(["--cross-generation", "--run-dir", str(result.run_dir)])
     if status:
         raise RuntimeError(f"Final test failed with exit code {status}.")
+    if experiment_name in WMR_LITE_COMPARISON_NAMES:
+        from eagle.analysis.experiment_dashboard import export
+
+        repository_root = Path(__file__).resolve().parents[1]
+        try:
+            package = export(
+                repository_root, [result.run_dir.parent.parent],
+                {"experiment": experiment_name, "include_all_seeds": True},
+            )
+        except (OSError, ValueError) as exc:
+            print(f"Result publication failed for {experiment_name}: {exc}", flush=True)
+        else:
+            print(f"Published results: {package['path']}", flush=True)
 
 
 def resolve_experiment_config(path: str | Path) -> Path:
     """Resolve the folder-first interface to a single YAML document."""
 
     return resolve_experiment_configs(path)[0]
+
+
+def _print_evolution_settings(config: ExperimentConfig) -> None:
+    selection = "lexicase"
+    if config.evaluation_mode == "self_play":
+        selection = config.self_play_survivor_policy
+    print(f"Survivor selection: {config.survivor_selection} {selection}")
+    print(f"Reflection model: {config.active_primary_model.name}")
+    if interval := config.framework_weakest_matchup_repair_interval:
+        variant = "WMR-Lite" if config.framework_weakest_matchup_repair_variant == "lite" else "WMR"
+        print(f"Evolution: local EA with {variant} LLM reflection every {interval} generations.")
+    else:
+        print(f"Generation model: {config.resolved_generation_model.name}")
+        print(f"Reflection operator mode: {config.reflection_operator_mode.value}")
 
 
 def _print_non_batch_output(
@@ -192,16 +223,14 @@ def _print_non_batch_output(
     print("EAGLE experiment")
     print(f"Run [1/1] random_seed={config.random_seed}")
     print(f"Experiment: {config.experiment_name}")
-    print(f"Reflection model: {config.active_primary_model.name}")
-    print(f"Generation model: {config.resolved_generation_model.name}")
+    _print_evolution_settings(config)
     print(f"Endpoint: {config.active_primary_model.base_url}")
-    print(f"Survivor selection: {config.survivor_selection} lexicase")
-    kind = "initial" if config.reflection_operator_mode.adaptive else "fixed"
-    print(f"Reflection operator mode: {config.reflection_operator_mode.value}")
-    print(f"Strategy {kind} probability: {config.strategy_reflection_probability:.2f}")
-    print(f"Prompt {kind} probability: {config.prompt_reflection_probability:.2f}")
-    print(f"Code {kind} probability: {config.code_reflection_probability:.2f}")
-    print(f"AOS minimum probability: {config.aos_minimum_probability:.2f}")
+    if not config.framework_weakest_matchup_repair_interval:
+        kind = "initial" if config.reflection_operator_mode.adaptive else "fixed"
+        print(f"Strategy {kind} probability: {config.strategy_reflection_probability:.2f}")
+        print(f"Prompt {kind} probability: {config.prompt_reflection_probability:.2f}")
+        print(f"Code {kind} probability: {config.code_reflection_probability:.2f}")
+        print(f"AOS minimum probability: {config.aos_minimum_probability:.2f}")
     print(f"run_dir={config_path}")
     if completed_generation is not None:
         print(f"Generation {completed_generation}/{config.generations}: resuming from checkpoint", flush=True)
@@ -360,10 +389,7 @@ class ExperimentOrchestrator:
         for index, resolved_path in enumerate(config_paths, start=1):
             print(f"\n[{index}/{len(config_paths)}] {resolved_path.name}")
             config = replace(ExperimentConfig.from_file(resolved_path), **llm_options)
-            print(f"Reflection model: {config.active_primary_model.name}")
-            print(f"Generation model: {config.resolved_generation_model.name}")
-            print(f"Survivor selection: {config.survivor_selection} lexicase")
-            print(f"Reflection operator mode: {config.reflection_operator_mode.value}")
+            _print_evolution_settings(config)
             config.validate()
             shared_framework: ExperimentConfig | None = None
             for replicate_index, effective_seed in enumerate(config.seed_schedule):
@@ -474,7 +500,7 @@ class ExperimentOrchestrator:
                     continue
                 manifest = load_manifest(indexed_run)
                 search_complete = str(manifest.get("status") or "") == "complete"
-                startup_checkpoint = has_framework_startup_checkpoint(
+                startup_checkpoint = has_startup_checkpoint(
                     indexed_run, manifest=manifest,
                 )
                 if (
@@ -487,7 +513,7 @@ class ExperimentOrchestrator:
                 else:
                     if startup_checkpoint and manifest.get("latest_generation") is None:
                         print(
-                            "Status: resuming frozen framework checkpoint "
+                            "Status: resuming startup checkpoint "
                             f"before generation 0: {indexed_run}"
                         )
                     else:

@@ -27,6 +27,7 @@ from eagle.run_artifacts import (
     RUN_SCHEMA_VERSION,
     RESUME_ARCHIVE_PATHS,
     has_framework_startup_checkpoint,
+    has_startup_checkpoint,
     load_aos_state,
     load_error_memory,
     load_manifest,
@@ -35,7 +36,8 @@ from eagle.run_artifacts import (
     mark_run_interrupted,
     mark_run_started,
 )
-from eagle.evolution.loop import SearchResult, continue_search
+from eagle.evolution.checkpoints import CandidateCheckpoints
+from eagle.evolution.loop import SearchResult, continue_search, finish_search
 from eagle.strategy_diversity import (
     ensure_strategy_archive,
     update_strategy_archive,
@@ -56,7 +58,7 @@ def resume_search(
     llm_server_port: int | None = None,
     llm_server_url: str | None = None,
 ) -> SearchResult:
-    """Continue from the last atomically recorded generation."""
+    """Continue from committed generations and eligible candidate checkpoints."""
 
     persisted = load_resume_config(run_dir)
     if config is not None:
@@ -130,6 +132,10 @@ def load_resume_config(run_dir: Path) -> ExperimentConfig:
     persisted_config = ExperimentConfig.from_file(run_config_path)
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("self_play_survivor_policy", "diversity_control") != persisted_config.self_play_survivor_policy:
+            raise ValueError("Resume config/manifest self-play survivor policy mismatch.")
+        if manifest.get("resume_checkpoint_mode", "auto") != persisted_config.resume_checkpoint_mode:
+            raise ValueError("Resume checkpoint mode differs from the run manifest.")
         manifest_protocol = manifest.get("evolution_protocol")
         protocol_mismatch = (
             manifest_protocol != payload.get("evolution_protocol")
@@ -150,6 +156,10 @@ def load_resume_config(run_dir: Path) -> ExperimentConfig:
                 persisted_config.framework_weakest_matchup_repair_interval
             ):
                 raise ValueError("Resume config/manifest weakest matchup repair interval mismatch.")
+            if manifest.get("framework_weakest_matchup_repair_variant", "full") != (
+                persisted_config.framework_weakest_matchup_repair_variant
+            ):
+                raise ValueError("Resume config/manifest weakest matchup repair variant mismatch.")
             if manifest.get("framework_coach_offspring_probability") != framework.get("coach_offspring_probability"):
                 raise ValueError("Resume config/manifest framework Coach offspring probability mismatch.")
             if manifest.get("framework_initial_strategy_mode", "authored") != framework.get("initial_strategy_mode", "authored"):
@@ -227,16 +237,14 @@ def _resume_search_impl(
     if not mock and (latest_generation is None or int(latest_generation) < config.generations):
         require_java_toolchain()
     if latest_generation is None:
-        if (
-            config.java_materialization_mode != "framework_slots"
-            or not has_framework_startup_checkpoint(run_dir, manifest=manifest)
-        ):
+        if not has_startup_checkpoint(run_dir, manifest=manifest):
             raise ValueError(f"Run has no completed generation to resume: {run_dir}")
-        print(
-            "Framework bootstrap: resuming frozen checkpoint without provider call",
-            flush=True,
-        )
-        _restore_framework_startup_checkpoint(run_dir)
+        if has_framework_startup_checkpoint(run_dir, manifest=manifest):
+            print("Framework bootstrap: resuming frozen checkpoint without provider call", flush=True)
+        else:
+            print("Generation 0: resuming startup checkpoint", flush=True)
+        checkpoints = CandidateCheckpoints.for_generation(config, run_dir.resolve(), 0, mock=mock)
+        _restore_startup_checkpoint(run_dir, checkpoints=checkpoints)
         from eagle.evolution.search import run_generation_zero
 
         return run_generation_zero(config, run_dir=run_dir, mock=mock)
@@ -264,13 +272,16 @@ def _resume_search_impl(
                 raise ValueError("Resume deterministic scaffold hash differs from recorded compiler evidence.")
         if config.java_materialization_mode != "framework_slots":
             normalize_strategy_dsl(candidate.strategy_prompt, max_chars=config.max_prompt_chars)
-    _restore_completed_generation(run_dir, completed_generation)
+    checkpoints = CandidateCheckpoints.for_generation(config, run_dir.resolve(), completed_generation + 1, mock=mock)
+    _restore_completed_generation(run_dir, completed_generation, checkpoints=checkpoints)
     ensure_strategy_archive(run_dir)
     # Backfill the archive from the surviving snapshot when resuming a run
     # created before strategy_archive.json existed.  Older candidates retain
     # the explicit ``unknown`` fallback and are not inferred from prompt text.
     update_strategy_archive(run_dir, population)
     if completed_generation >= config.generations:
+        if manifest.get("status") != "complete":
+            return finish_search(config, run_dir, population, completed_generation, mock=mock)
         best = best_candidate(population)
         return SearchResult(run_dir, population, best, completed_generation)
 
@@ -314,8 +325,8 @@ def _resume_search_impl(
     )
 
 
-def _restore_framework_startup_checkpoint(run_dir: Path) -> None:
-    """Archive partial generation-zero work while preserving the frozen bundle."""
+def _restore_startup_checkpoint(run_dir: Path, *, checkpoints: CandidateCheckpoints | None) -> None:
+    """Archive partial generation-zero work and retain committed candidate work."""
 
     run_root = run_dir.resolve()
     pending: list[Path] = []
@@ -339,8 +350,10 @@ def _restore_framework_startup_checkpoint(run_dir: Path) -> None:
             if path.name != "interrupted_work"
         )
     timing_path = run_root / "timing.jsonl"
-    if timing_path.is_file() and timing_path.stat().st_size:
+    if checkpoints is None and timing_path.is_file() and timing_path.stat().st_size:
         pending.append(timing_path)
+    if checkpoints is not None:
+        pending = checkpoints.uncommitted_paths(pending)
     if not pending:
         return
 
@@ -361,7 +374,7 @@ def _restore_framework_startup_checkpoint(run_dir: Path) -> None:
         source.rename(destination)
     timing_path.touch(exist_ok=True)
     print(
-        "Framework bootstrap: archived partial generation-0 work "
+        "Archived partial generation-0 work "
         f"at {archive_root.relative_to(run_root)}",
         flush=True,
     )
@@ -425,7 +438,9 @@ def _mapping_differences(run_value, requested_value, prefix: str = "") -> list[s
     return [f"{prefix}: run={run_value!r}, config={requested_value!r}"]
 
 
-def _restore_completed_generation(run_dir: Path, generation: int) -> None:
+def _restore_completed_generation(
+    run_dir: Path, generation: int, *, checkpoints: CandidateCheckpoints | None = None,
+) -> None:
     """Preserve unfinished work before replaying its stable task identities."""
     run_root = run_dir.resolve()
     snapshot = json.loads((run_root / "generations" / f"generation_{generation:04d}.json").read_text(encoding="utf-8"))
@@ -460,6 +475,8 @@ def _restore_completed_generation(run_dir: Path, generation: int) -> None:
             path = run_root / name
             if name in archives and path.is_file() and path.read_text(encoding="utf-8") != archives[name]:
                 pending.append(path)
+    if checkpoints is not None:
+        pending = checkpoints.uncommitted_paths(pending)
     if pending:
         archive_root = run_root / "archives" / "interrupted_work"
         attempt = 1

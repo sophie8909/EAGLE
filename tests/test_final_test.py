@@ -60,6 +60,7 @@ class FinalTestTests(unittest.TestCase):
                         "host": "127.0.0.1",
                         "port": 18080,
                     },
+                    "evaluation": {"final_test_games_per_side": 10},
                 }),
                 encoding="utf-8",
             )
@@ -108,7 +109,6 @@ class FinalTestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             config = ExperimentConfig.from_mapping({
                 "evaluation": {
-                    "final_test_games_per_side": 5,
                     "maps": [
                         {"path": "maps/8x8/basesWorkers8x8.xml", "tick_limit": 1500},
                         {"path": "maps/16x16/basesWorkers16x16.xml", "tick_limit": 3000},

@@ -21,7 +21,7 @@ from eagle.evolution.weakest_matchup_repair import (
     build_matchup_evidence,
     propose_matchup_repair,
 )
-from eagle.generation.framework_slots import load_framework_bundle
+from eagle.generation.framework_slots import load_framework_bundle, sample_initial_genome
 from eagle.llm import LLMClient
 from eagle.operators.selection import select_next_generation
 from eagle.opponent_pool import initial_pool
@@ -32,6 +32,7 @@ from eagle.self_play import self_play_context_id, self_play_context_rows
 EXPERIMENTS = Path(__file__).resolve().parents[1] / "configs" / "experiments"
 BASELINE_CONFIG = EXPERIMENTS / "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12.yaml"
 WMR_CONFIG = EXPERIMENTS / "1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml"
+WMR_LITE_CONFIG = EXPERIMENTS / "1122_wmr_lite_1gpt_9qwen_50x10_seed8_12.yaml"
 
 
 class WeakestMatchupEvidenceTests(unittest.TestCase):
@@ -169,6 +170,69 @@ class WeakestMatchupEvidenceTests(unittest.TestCase):
             )
 
 
+    def test_lite_sends_only_target_strategy_and_ten_slot_score_rows(self):
+        config = ExperimentConfig.from_file(WMR_LITE_CONFIG)
+        bundle = load_framework_bundle(config.framework_bundle_path)
+        opponent = replace(
+            self.opponent,
+            strategy_description="Harvest under guard, then send ranged units forward.",
+        )
+        snapshot = [opponent if member is self.opponent else member for member in self.snapshot]
+        response = json.dumps({
+            "schema_version": SCHEMA_VERSION,
+            "framework_bundle_sha256": config.framework_bundle_sha256,
+            "matchup_reflection": "The higher-scoring genomes suggest delaying the attack.",
+            "strategy_description": "Build ranged units before attacking.",
+            "control_genome": sample_initial_genome(bundle, random_seed=91),
+        })
+        client = LLMClient("http://localhost:18080", "local-qwen")
+
+        for target, description in (
+            (self.target, opponent.strategy_description),
+            ("tma", "Switches between worker or military offense and defense"),
+        ):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
+                population = []
+                for index in range(10):
+                    candidate = replace(
+                        self.survivor(index, {target: (0, 1, 3)}),
+                        control_genome=sample_initial_genome(bundle, random_seed=index),
+                    )
+                    for row in candidate.game_eval_result["opponent_results"]:
+                        row["score"] = index - 5.25 if row["opponent_id"] == target else 123456
+                    population.append(candidate)
+
+                backend = SimpleNamespace(model="local-qwen", generate=Mock(return_value=response))
+                run_dir = Path(directory)
+                artifact_dir = run_dir / "repair"
+                with patch.object(LLMClient, "prompt_backend", return_value=backend) as factory:
+                    proposal = propose_matchup_repair(
+                        population=population, snapshot=snapshot, config=config, generation=5,
+                        run_dir=run_dir, artifact_dir=artifact_dir, client=client, mock=False,
+                    )
+
+                self.assertIsNotNone(proposal)
+                request = (artifact_dir / "attempts/attempt_001/request.txt").read_text(encoding="utf-8")
+                backend.generate.assert_called_once_with(request)
+                _, strategy, table = request.split("\n\n")
+                self.assertTrue(strategy.removeprefix("Target strategy\n").startswith(description))
+                rows = [json.loads(line) for line in table.splitlines()[1:]]
+                self.assertEqual(rows[0], ["score", *bundle.slot_ids])
+                self.assertEqual(rows[1:], [
+                    [index - 5.25, *(candidate.control_genome[slot_id] for slot_id in bundle.slot_ids)]
+                    for index, candidate in enumerate(population)
+                ])
+                for omitted in (
+                    "123456", "opponent_rates", "match_scores", "survivor-0", "Strategy 0",
+                    self.opponent.id, "Frozen framework", config.framework_bundle_sha256,
+                ):
+                    self.assertNotIn(omitted, request)
+                evidence = json.loads((artifact_dir / "evidence.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(evidence["opponent_rates"]), 10)
+                schema = factory.call_args.kwargs["response_schema"]["properties"]["control_genome"]
+                self.assertEqual(schema["required"], list(bundle.slot_ids))
+
+
 class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
     def test_windows_version_folder_keeps_generation_zero_artifacts_below_max_path(self):
         config = replace(ExperimentConfig.from_file(WMR_CONFIG), runs_dir=Path("runs"), random_seed=8)
@@ -228,6 +292,22 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
             .framework_weakest_matchup_repair_interval,
             5,
         )
+
+    def test_lite_config_differs_only_in_variant_and_experiment_name(self):
+        full = ExperimentConfig.from_file(WMR_CONFIG)
+        lite = ExperimentConfig.from_file(WMR_LITE_CONFIG)
+        self.assertEqual(
+            replace(lite, experiment_name=full.experiment_name, framework_weakest_matchup_repair_variant="full"),
+            full,
+        )
+        round_trip = ExperimentConfig.from_mapping(lite.to_mapping())
+        self.assertEqual(round_trip.framework_weakest_matchup_repair_variant, "lite")
+        self.assertEqual(round_trip.framework_weakest_matchup_repair_interval, 5)
+        self.assertIn("weakest_matchup_repair_lite_every_5_generations", _result_version_folder(lite))
+        with self.assertRaisesRegex(ValueError, "must be full or lite"):
+            replace(lite, framework_weakest_matchup_repair_variant="unknown").validate()
+        with self.assertRaisesRegex(ValueError, "requires a positive"):
+            replace(lite, framework_weakest_matchup_repair_interval=0).validate()
 
     def test_g5_replaces_lowest_score_seat_and_checkpoints_before_g6_resume(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -295,7 +375,7 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
     def test_exhausted_invalid_model_proposals_leave_all_selected_survivors(self):
         with tempfile.TemporaryDirectory() as directory:
             config = replace(
-                ExperimentConfig.from_file(WMR_CONFIG), runs_dir=Path(directory),
+                ExperimentConfig.from_file(WMR_LITE_CONFIG), runs_dir=Path(directory),
                 generations=1, population_size=4, mutation_max_attempts=2,
                 framework_gpt_initial_candidates=0, framework_qwen_initial_candidates=0,
                 framework_weakest_matchup_repair_interval=1,
@@ -321,8 +401,16 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
                 result = run_search(config, run_id="failed-repair", mock=True)
 
             self.assertEqual(backend.generate.call_count, 2)
+            self.assertEqual(backend.generate.call_args_list[0], backend.generate.call_args_list[1])
             self.assertEqual([candidate.id for candidate in result.final_population], selected)
             result_path = result.run_dir / "generations/generation_0001_weakest_matchup_repair/result.json"
             record = json.loads(result_path.read_text(encoding="utf-8"))
             self.assertEqual(record["status"], "proposal_failed")
             self.assertIsNone(record["replaced_candidate_id"])
+            self.assertEqual(load_resume_config(result.run_dir).framework_weakest_matchup_repair_variant, "lite")
+            manifest_path = result.run_dir / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest.pop("framework_weakest_matchup_repair_variant"), "lite")
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "weakest matchup repair variant mismatch"):
+                load_resume_config(result.run_dir)

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from eagle.config import ExperimentConfig
+from eagle.config import ExperimentConfig, WMR_LITE_COMPARISON_NAMES
 from eagle.experiment_index import EXPERIMENT_INDEX_SCHEMA_VERSION, decode_experiment_run_index
 from eagle.run_artifacts import RUN_SCHEMA_VERSION
 
@@ -168,8 +168,10 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
     qwen_count = int(framework.get("qwen_initial_candidates", 0) or 0)
     mode = str(framework.get("evolution_mode", "local"))
     wmr_interval = int(framework.get("weakest_matchup_repair_interval", 0) or 0)
+    wmr_lite = framework.get("weakest_matchup_repair_variant") == "lite"
     initial_genomes = framework.get("initial_genomes") or ()
     generations = int(config.get("generations", 1))
+    experiment_name = config.get("experiment_name")
     if gpt_count and qwen_count:
         init_name = f"{gpt_count} GPT + {qwen_count} Qwen"
         initialization = f"G0 由 {init_name} 選 genome"
@@ -186,6 +188,10 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
         initialization = f"{population} GPT；依 {population} 份 strategy description"
         init_id = f"{population}_gpt_description"
         init_name = f"{population} GPT 初始"
+    elif initial_genomes and len(initial_genomes) == population:
+        initialization = f"G0 共用 {population} 個凍結 genome"
+        init_id = f"{population}_frozen_initial_genomes"
+        init_name = "凍結 G0"
     elif initial_genomes:
         initialization = "1 GPT genome + 其餘 local；GPT genome 來自 description"
         init_id = "1_gpt_9_local_description"
@@ -207,6 +213,9 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
         survivor = "每代：Game Performance elites + 2 max-min diversity seats"
         selection_id = "game_performance_plus_diversity_per_generation"
         parent = "每個 offspring：最高 Game Performance tier + nearest semantic mate"
+        if evaluation.get("self_play_survivor_policy") == "maxsolve":
+            survivor = "每代：優先保留能贏更多對手的覆蓋個體，再按 Game Performance 補滿"
+            selection_id = "maxsolve_opponent_coverage_per_generation"
     else:
         survivor = "每代：opponent-wise lexicase"
         selection_id = "opponent_wise_lexicase_per_generation"
@@ -218,13 +227,16 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
     primary = config.get(primary_key) or {}
     if config.get("use_remote_llm") and not (primary.get("base_url") or primary.get("host")):
         primary = {}
+    mock = config.get("execution_mode") in {"mock", "offline_mock"}
     if generations == 0:
         evolution = "僅初始化"
         evolution_id = "initialization_only"
         local_llm = "no"
     elif wmr_interval:
-        evolution = "Weakest Matchup Repair"
-        evolution_id = "weakest_matchup_repair"
+        wmr_name = "WMR-Lite" if wmr_lite else "WMR"
+        reflection_kind = "模擬反思" if mock else "LLM 反思"
+        evolution = f"本地 EA + {wmr_name}（每 {wmr_interval} 代 {reflection_kind}）"
+        evolution_id = "weakest_matchup_repair_lite" if wmr_lite else "weakest_matchup_repair"
         local_llm = _model_location(primary)
     elif mode in {"reflection", "option_reflection"} or (
         mode == "llm_coach" and float(framework.get("coach_offspring_probability", 1.0)) > 0
@@ -249,12 +261,12 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
         evolution = "演化設定未記錄"
         evolution_id = "unknown"
         local_llm = "unknown"
-    if config.get("execution_mode") in {"mock", "offline_mock"}:
+    if mock:
         local_llm = "no"
 
     if wmr_interval and generations > 0:
-        reflection = f"每 {wmr_interval} 代留存後：Weakest Matchup Repair"
-        reflection_id = f"weakest_matchup_repair_every_{wmr_interval}_generations"
+        reflection = f"每 {wmr_interval} 代留存後進行 {wmr_name} {reflection_kind}，並提出補強個體"
+        reflection_id = f"{evolution_id}_every_{wmr_interval}_generations"
     elif mode == "option_reflection":
         reflection = "每 5 代邊界（G6、G11…）：Option Reflection"
         reflection_id = "option_reflection_every_5_generations"
@@ -274,6 +286,8 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
         chart_init = f"{qwen_count} Qwen init"
     elif gpt_count:
         chart_init = f"{gpt_count} GPT init"
+    elif initial_genomes and len(initial_genomes) == population:
+        chart_init = "Frozen G0"
     elif initial_genomes:
         chart_init = "GPT + local init"
     else:
@@ -281,17 +295,20 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
     chart_evolution = {
         "initialization_only": "Init only", "local_ea": "EA only", "llm_coach": "LLM Coach",
         "reflection": "Framework Reflection", "option_reflection": "Option Reflection",
-        "weakest_matchup_repair": "WMR",
+        "weakest_matchup_repair": "WMR", "weakest_matchup_repair_lite": "WMR-Lite",
         "llm_generation": "LLM Java", "unknown": "Evolution unknown",
     }[evolution_id]
     framework_hash = str(framework.get("bundle_sha256") or "unknown")
     identity = f"{init_id}__{selection_id}__{evolution_id}__{local_llm}__{reflection_id}"
     if framework_hash != "unknown":
         identity += f"__{framework_hash[:10]}"
+    chart_name = f"{chart_init} · {chart_evolution}"
+    if experiment_name in WMR_LITE_COMPARISON_NAMES:
+        chart_name = short_name = experiment_name
     return {
         "name": short_name,
         "short_name": short_name,
-        "chart_name": f"{chart_init} · {chart_evolution}",
+        "chart_name": chart_name,
         "id": _default_id(identity),
         "initialization_group": init_name,
         "evolution": evolution,
@@ -493,20 +510,22 @@ def discover(root: Path, runs_roots) -> dict:
             elif len(parts) == 2 and parts[0].startswith("seed_"):
                 version = root_path.name
             if version:
+                experiment = version if version in WMR_LITE_COMPARISON_NAMES else "gui_results"
                 try:
                     comparison = _comparison_metadata(path)
                     identity = comparison["id"]
                     label = comparison["name"]
                 except _READ_ERRORS:
+                    comparison = None
                     identity = _default_id(version)
                     label = version
                 manual[path].append({
-                    "experiment": "gui_results", "treatment": identity,
+                    "experiment": experiment, "treatment": identity,
                     "label": label, "indexed": False,
                     "source": str(root_path), "replicate_index": None,
                     "benchmarks": [],
                 })
-                treatment("gui_results", identity, label)
+                treatment(experiment, identity, label, comparison=comparison)
                 break
     rows = []
     for path in sorted(paths):

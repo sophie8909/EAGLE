@@ -6,6 +6,7 @@ import unittest
 from eagle.candidate import Candidate
 from eagle.operators.selection import (
     GAME_PERFORMANCE_SELECTION,
+    maxsolve_performance_seat,
     population_signature,
     select_next_generation,
     select_parent,
@@ -39,6 +40,51 @@ def candidate(
 
 
 class SingleObjectiveSelectionTests(unittest.TestCase):
+    def test_maxsolve_prefers_total_breadth_and_keeps_every_coverage_selection(self):
+        def entrant(name, fitness, scores):
+            return Candidate(id=name, status="evaluated", game_eval_result={
+                "game_performance": fitness,
+                "opponent_results": [
+                    {"opponent_id": str(opponent), "status": "completed",
+                     "wins": 10, "losses": 8, "score": score}
+                    for opponent, score in scores.items()
+                ],
+            })
+
+        candidates = [
+            entrant("A", 20, dict.fromkeys((1, 2, 3, 4), 10)),
+            entrant("B", 10, dict.fromkeys((1, 2, 5), 10)),
+            entrant("C", 10, dict.fromkeys((3, 4, 6), 10)),
+            entrant("D", 90, {5: 70}),
+            entrant("E", 80, {6: 70}),
+            entrant("F", 99, {}),
+        ]
+        selected = select_next_generation(
+            candidates[::2], candidates[1::2], population_size=4,
+            rng=random.Random(8), selection_mode=GAME_PERFORMANCE_SELECTION,
+            self_play_survivor_policy="maxsolve",
+        )
+        self.assertEqual([item.id for item in selected], ["A", "B", "C", "F"])
+        self.assertEqual(maxsolve_performance_seat(selected), 3)
+        self.assertIsNone(maxsolve_performance_seat(selected[:3]))
+
+    def test_maxsolve_breaks_equal_breadth_by_the_uncovered_opponent_score(self):
+        def entrant(name, fitness, score):
+            return Candidate(id=name, status="evaluated", game_eval_result={
+                "game_performance": fitness,
+                "opponent_results": [
+                    {"opponent_id": "6", "status": "completed", "wins": 7, "losses": 6, "score": score},
+                    {"opponent_id": "7", "status": "completed", "wins": 9, "losses": 9, "score": 99},
+                ],
+            })
+
+        selected = select_next_generation(
+            [entrant("E", 90, 35)], [entrant("F", 30, 52)], population_size=1,
+            rng=random.Random(8), selection_mode=GAME_PERFORMANCE_SELECTION,
+            self_play_survivor_policy="maxsolve",
+        )
+        self.assertEqual([item.id for item in selected], ["F"])
+
     def test_parent_uses_inclusive_top_tolerance_tier(self) -> None:
         population = [
             candidate("maximum", 10.0, ("a", "a", "a")),

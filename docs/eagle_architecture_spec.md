@@ -241,7 +241,14 @@ stagnation and bounded EA archive state; independent generation streams allow
 same-version resumes to continue the same seeded trajectory. Uncommitted
 candidate/decoder/class artifacts and their LLM logs are retained under
 `archives/interrupted_work/attempt_<nnnn>` before replaying their stable IDs.
-The controller resumes from the manifest's exact completed checkpoint.
+The manifest's latest completed generation anchors resume. With
+`resume_checkpoint_mode: auto`, a generation that can call an LLM also
+commits each terminal candidate evaluation. Resume reconstructs generation
+inputs from the committed population, reuses matching saved candidates, and
+recomputes survivor selection in canonical order. Completed LLM-dependent
+inputs such as source gates and seed genomes can also be restored.
+Pure EA uses the generation checkpoint. The explicit `candidate` and
+`generation` settings select either frequency for the entire run.
 
 Reproducibility requires the same code, inputs, configuration, and deterministic task outputs. Request seeds ask an external
 LLM service to repeat its sampling; providers may ignore seeds or change
@@ -603,6 +610,15 @@ distances use seeded choice in candidate-ID order. Without comparable distances,
 selection uses seeded choice among complete signatures if available, or all
 eligible candidates otherwise.
 
+Self-play can opt into `evaluation.self_play_survivor_policy: maxsolve`.
+A candidate covers an opponent when it wins more matches than it loses in the
+complete series. While unrepresented wins remain, keep a candidate adding
+coverage with the largest total number of opponents defeated. For equal
+breadth, use the first uncovered opponent ID in the tied candidates' union,
+then prefer its higher matchup score and use candidate ID for exact ties.
+Keep every coverage selection and fill remaining seats in descending aggregate
+Game Performance. The default policy is `diversity_control`.
+
 After each surviving population is fixed, every unordered pair is persisted
 with this same compatible normalized Hamming distance. Generation metrics store
 comparable/unavailable counts and minimum, mean, and maximum; incompatible or
@@ -731,22 +747,24 @@ When `--resume` targets such a config directory, Python reads the existing
 index instead of resetting it. Each slot's effective seed is checked against
 the configured replicate schedule. Indexed runs that have not completed their
 required lifecycle are processed first: interrupted/failed search resumes from
-its latest atomic generation, while a search-complete run without a required
+its latest atomic generation and any eligible candidate checkpoints. A search-complete run without a required
 final-test summary resumes at final testing. Fully completed slots are skipped.
 The ordinary and cross-generation final tests share
-`evaluation.final_test_games_per_side`, a positive integer defaulting to 10.
+`evaluation.final_test_games_per_side`, a positive integer defaulting to 5.
 It sets the number of games for each side of every map/opponent combination
 in the post-search benchmarks. Both record the effective count in their
-protocol. The 1114 baseline sets it to 5 for 300 matches per candidate.
+protocol. The standard ten opponents and three maps give 300 matches per candidate.
 Missing replicate slots are created after indexed recovery; each new run is
 added atomically to the same index. A fresh launch starts a fresh index. A direct
 run-directory target retains the single-run resume behavior. If interruption
 occurred before generation 0 was atomically recorded, a framework-slot run with
 a validated run-owned frozen bundle resumes in place from its framework startup
 checkpoint and replays generation-zero initialization without another provider
-call. Partial generation-zero evidence is archived first. Other runs replace
-that slot with a new run and update the index because no resumable population or
-startup checkpoint exists; prior evidence remains on disk.
+call. Candidate recovery also permits an in-place resume in generation zero
+once the resolved run config and startup marker are committed. Incomplete
+evidence is archived before replay. A slot without a startup or generation
+checkpoint gets a new run and an updated index, with the earlier evidence
+preserved.
 
 Legacy plain filename-to-path mappings remain readable as one-item replicate
 lists and are upgraded atomically the next time a run is recorded. The exact
@@ -941,7 +959,9 @@ selection at each completed positive multiple of the interval, the configured
 experiment model proposes one new individual against the survivors' lowest
 pooled win-rate opponent. A fully evaluated proposal takes the lowest
 Game Performance seat within the score-ranked prefix. The diversity seats
-keep their selected occupants.
+keep their selected occupants. With MaxSolve, the replacement seat is the last
+Game Performance fill seat. If coverage used all seats, the evaluated proposal
+is recorded with `coverage_protected` and the entire selected population survives.
 
 For a provider-free replay, `framework.initial_genomes` may instead provide an
 ordered list of complete frozen-bundle genome mappings. It is valid only with

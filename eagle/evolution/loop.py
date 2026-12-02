@@ -84,6 +84,14 @@ def continue_search(
         completed_generation = generation
         stop_reason = step.stop_reason
 
+    return finish_search(config, run_dir, population, completed_generation, mock=mock, stop_reason=stop_reason)
+
+
+def finish_search(
+    config: ExperimentConfig, run_dir: Path, population: list[Candidate],
+    completed_generation: int, *, mock: bool, stop_reason: str | None = None,
+) -> SearchResult:
+    """Publish the summary after the last generation checkpoint is committed."""
     best = best_candidate(population)
     write_summary(
         run_dir,

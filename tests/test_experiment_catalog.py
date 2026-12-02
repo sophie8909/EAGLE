@@ -8,7 +8,10 @@ from pathlib import Path
 import yaml
 
 from eagle.analysis.experiment_catalog import SETTINGS_PATH, SETTINGS_SCHEMA, discover
+from eagle.config import ExperimentConfig
+from eagle.evolution.search import _result_version_folder
 from eagle.experiment_index import EXPERIMENT_INDEX_SCHEMA_VERSION
+from eagle.operators.adaptive import ReflectionOperatorMode
 from eagle.run_artifacts import RUN_SCHEMA_VERSION
 
 
@@ -169,6 +172,41 @@ class ExperimentCatalogTests(unittest.TestCase):
         self.assertIn("1 GPT genome", metadata["initialization"])
         self.assertIn("diversity seats", metadata["survivor_selection"])
         self.assertTrue(metadata["opponent_refresh"].startswith("每 5 代"))
+
+    def test_wmr_lite_survivor_variants_have_separate_exportable_names(self):
+        for name, policy in (
+            ("wmr-lite-dc", "diversity_control"), ("wmr-lite-maxsolve", "maxsolve"),
+        ):
+            run = self.runs / name / "seed_8" / "attempt-8"
+            self.yaml(run / "config.yaml", {
+                "experiment_name": name, "random_seed": 8, "generations": 50,
+                "model": {"name": "qwen3_5_9b"},
+                "framework": {"weakest_matchup_repair_interval": 5,
+                              "weakest_matchup_repair_variant": "lite"},
+                "evaluation": {"mode": "self_play", "self_play_survivor_policy": policy},
+            })
+            (run / "manifest.json").write_text(json.dumps({
+                "schema_version": RUN_SCHEMA_VERSION, "run_id": "attempt-8",
+                "status": "complete", "latest_generation": 50,
+            }), encoding="utf-8")
+
+        treatments = discover(self.root, [self.runs])["treatments"]
+        self.assertEqual(
+            {(row["experiment"], row["comparison"]["chart_name"]) for row in treatments},
+            {("wmr-lite-dc", "wmr-lite-dc"), ("wmr-lite-maxsolve", "wmr-lite-maxsolve")},
+        )
+        self.assertEqual(len({row["treatment"] for row in treatments}), 2)
+        for row in treatments:
+            self.assertIn("每 5 代 LLM 反思", row["comparison"]["evolution"])
+            self.assertEqual(row["comparison"]["local_llm_evolution"], "yes")
+
+    def test_local_framework_folder_matches_actual_offspring_route(self):
+        config = ExperimentConfig(
+            seed_prompts=(), java_materialization_mode="framework_slots", framework_evolution_mode="local",
+            framework_initial_genomes=({"slot": 1},), reflection_operator_mode=ReflectionOperatorMode.STATIC,
+            strategy_reflection_probability=1.0,
+        )
+        self.assertTrue(_result_version_folder(config).endswith("__no_reflection"))
 
 
 if __name__ == "__main__":

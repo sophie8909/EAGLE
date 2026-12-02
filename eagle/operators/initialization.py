@@ -8,7 +8,7 @@ import string
 import time
 from dataclasses import replace
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from eagle.artifacts import write_candidate_inputs, write_json
 from eagle.candidate import Candidate
@@ -30,6 +30,9 @@ from eagle.strategy_dsl import (
     validate_strategy_dsl,
     worker_rush_policy,
 )
+
+if TYPE_CHECKING:
+    from eagle.evolution.checkpoints import CandidateCheckpoints
 
 
 LLM_GENERATED_POLICIES = "llm_generated_policies"
@@ -82,6 +85,7 @@ def initialize_population(
     qwen_policy_backend: InitialPolicyBackend | None = None,
     candidates_dir: Path | None = None,
     timing_logger: LLMCallLogger | None = None,
+    checkpoints: CandidateCheckpoints | None = None,
 ) -> list[Candidate]:
     """Build generation zero under the configured population contract."""
 
@@ -206,8 +210,17 @@ def initialize_population(
                     )
                 return selected
 
+            def select_genome_checkpointed(candidate: Candidate) -> Candidate:
+                if checkpoints is None:
+                    return select_genome(candidate)
+                [selected] = checkpoints.stage(
+                    f"initial-genome-{candidate.id}", [candidate], lambda: [select_genome(candidate)],
+                    keep=[f"candidates/{candidate.id}/initialization"], log_candidate=candidate.id,
+                )
+                return selected
+
             population = (
-                parallel_map(select_genome, population[:selection_count])
+                parallel_map(select_genome_checkpointed, population[:selection_count])
                 + population[selection_count:]
             )
         return population
@@ -315,22 +328,41 @@ def initialize_population(
     # Persist every identity, lineage record, and known genotype component before
     # the first external request. Failed initialization therefore remains auditable.
     for candidate in (*configured, *drafts):
-        write_candidate_inputs(candidates_dir, candidate)
+        if checkpoints is None or not checkpoints.has_evaluation(candidate.id):
+            write_candidate_inputs(candidates_dir, candidate)
+
+    def sample_policy(draft: Candidate, prompts: list[str], *, start: int = 1, error: str | None = None) -> Candidate:
+        def sample() -> list[Candidate]:
+            prompt, attempt = _generate_initial_policy(
+                draft, config=config, backend=policy_backend, candidates_dir=candidates_dir,
+                selected_prompts=prompts, timing_logger=timing_logger, start_attempt=start, prior_error=error,
+            )
+            return [replace(draft, strategy_prompt=prompt, metadata={**draft.metadata, "policy_attempt": attempt})]
+
+        def evidence(outputs: list[Candidate]) -> list[str]:
+            root = f"candidates/{draft.id}/initialization/policy_generation"
+            return [f"{root}/result.json", *(
+                f"{root}/attempts/attempt_{attempt:03d}"
+                for attempt in range(start, outputs[0].metadata["policy_attempt"] + 1)
+            )]
+
+        [candidate] = sample() if checkpoints is None else checkpoints.stage(
+            f"initial-policy-{draft.id}-{start}", [draft], sample, keep=evidence, log_candidate=draft.id,
+        )
+        return candidate
 
     selected_prompts = [candidate.strategy_prompt for candidate in configured]
     snapshot = list(selected_prompts)
-    generated = parallel_map(lambda draft: _generate_initial_policy(
-        draft, config=config, backend=policy_backend, candidates_dir=candidates_dir,
-        selected_prompts=snapshot, timing_logger=timing_logger,
-    ), drafts)
+    generated = parallel_map(lambda draft: sample_policy(draft, snapshot), drafts)
     population = list(configured)
-    for task_index, (draft, strategy_prompt) in enumerate(
+    for task_index, (draft, sample) in enumerate(
         zip(drafts, generated, strict=True)
     ):
+        strategy_prompt = sample.strategy_prompt
         if strategy_prompt in selected_prompts:
             root = candidates_dir / draft.id / "initialization" / "policy_generation"
-            summary = json.loads((root / "result.json").read_text(encoding="utf-8"))
-            attempt_dir = root / summary["selected_attempt_artifact"]
+            attempt = sample.metadata["policy_attempt"]
+            attempt_dir = root / "attempts" / f"attempt_{attempt:03d}"
             rejected = json.loads((attempt_dir / "result.json").read_text(encoding="utf-8"))
             reason = "strategy_prompt duplicates an earlier parallel population policy"
             rejected.update(selected=False, population_decision={
@@ -343,13 +375,10 @@ def initialize_population(
             })
             write_json(attempt_dir / "result.json", rejected)
             with llm_worker_slot(task_index):
-                strategy_prompt = _generate_initial_policy(
-                    draft, config=config, backend=policy_backend, candidates_dir=candidates_dir,
-                    selected_prompts=selected_prompts, timing_logger=timing_logger,
-                    start_attempt=summary["final_attempt"] + 1, prior_error=reason,
-                )
+                strategy_prompt = sample_policy(draft, selected_prompts, start=attempt + 1, error=reason).strategy_prompt
         candidate = replace(draft, strategy_prompt=strategy_prompt)
-        write_candidate_inputs(candidates_dir, candidate)
+        if checkpoints is None or not checkpoints.has_evaluation(candidate.id):
+            write_candidate_inputs(candidates_dir, candidate)
         population.append(candidate)
         selected_prompts.append(strategy_prompt)
     return population
@@ -371,7 +400,7 @@ def _generate_initial_policy(
     timing_logger: LLMCallLogger | None,
     start_attempt: int = 1,
     prior_error: str | None = None,
-) -> str:
+) -> tuple[str, int]:
     root = candidates_dir / candidate.id / "initialization" / "policy_generation"
     attempts_root = root / "attempts"
     root.mkdir(parents=True, exist_ok=True)
@@ -505,7 +534,7 @@ def _generate_initial_policy(
         raise RuntimeError(
             f"Initial policy generation failed for {candidate.id}: {failure_reason}"
         )
-    return final_prompt
+    return final_prompt, attempt
 
 
 def _render_initial_policy_request(

@@ -13,6 +13,7 @@ from eagle.candidate import Candidate, WEAKEST_MATCHUP_REPAIR_OPERATOR
 from eagle.config import ExperimentConfig
 from eagle.evaluation.determinism import derive_candidate_id, derive_seed
 from eagle.generation.framework_slots import (
+    FrameworkBundle,
     canonical_json,
     load_framework_bundle,
     sample_initial_genome,
@@ -32,6 +33,20 @@ from eagle.timing import Stopwatch
 
 OPERATION = WEAKEST_MATCHUP_REPAIR_OPERATOR
 SCHEMA_VERSION = "eagle-weakest-matchup-repair-v1"
+
+# Brief strategy descriptions for the search roster's non-evolved opponents.
+_BUILTIN_STRATEGIES = {
+    "passive": "Leaves its units idle and does not develop an economy or attack.",
+    "random": "Chooses legal unit actions at random without a coordinated plan.",
+    "randombias": "Samples legal actions with a bias toward attacks and gathering resources.",
+    "lightrush": "Harvests with workers, builds a barracks, and attacks with fast Light units.",
+    "heavyrush": "Harvests with workers, builds a barracks, and attacks with Heavy units.",
+    "workerrush": "Assigns a worker to harvest while producing more workers to rush the enemy.",
+    "allinbot": "Adapts to early worker pressure. On small maps it can switch to a worker rush.",
+    "mayari": "Coordinates harvesters and barracks production, and anticipates enemy movement and damage when positioning combat units.",
+    "coac": "Uses map-specific rules for barracks production and shifts between defending its bases and attacking with combat units.",
+    "tma": "Switches between worker or military offense and defense based on the map, resources, enemy distance, and unit counts.",
+}
 
 
 def build_matchup_evidence(
@@ -102,6 +117,36 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _lite_prompt(bundle: FrameworkBundle, evidence: dict[str, Any]) -> str:
+    target = evidence["target_opponent"]
+    source_opponent_id = target["source_opponent_id"]
+    if source_opponent_id is not None:
+        description = _BUILTIN_STRATEGIES[source_opponent_id]
+    else:
+        description = " ".join((target["strategy_description"] or "").split())
+        if not description:
+            genome = target["control_genome"] or {}
+            description = " ".join(
+                choice.description
+                for slot in bundle.slots
+                for choice in slot.choices
+                if choice.choice_id == genome.get(slot.slot_id)
+            ) or "An evolved MicroRTS opponent with no recorded strategy description."
+
+    slot_ids = bundle.slot_ids
+    rows = [canonical_json(("score", *slot_ids))]
+    for survivor in evidence["survivors"]:
+        genome = survivor["control_genome"]
+        rows.append(canonical_json((
+            survivor["matchup_result"]["score"],
+            *(genome[slot_id] for slot_id in slot_ids),
+        )))
+    return render_prompt("weakest_matchup_repair_lite", {
+        "target_strategy": description,
+        "survivor_table": "\n".join(rows),
+    })
+
+
 def propose_matchup_repair(
     *, population: list[Candidate], snapshot: list[PoolMember], config: ExperimentConfig,
     generation: int, run_dir: Path, artifact_dir: Path, client: LLMClient, mock: bool,
@@ -130,7 +175,12 @@ def propose_matchup_repair(
             response_schema_name="eagle_weakest_matchup_repair", max_prompt_chars=None,
         )
         logger = LLMCallLogger(run_dir / "llm_logs", run_id=run_dir.name, timing_path=run_dir / "timing.jsonl")
-        variables = {
+        lite_prompt = (
+            _lite_prompt(bundle, evidence)
+            if config.framework_weakest_matchup_repair_variant == "lite"
+            else None
+        )
+        variables = {} if lite_prompt is not None else {
             "gameplay_contract": load_prompt("microrts_gameplay_contract"),
             "framework_bundle": canonical_json(framework_bundle_evidence(bundle)),
             "matchup_evidence": canonical_json(evidence),
@@ -138,7 +188,7 @@ def propose_matchup_repair(
         }
         error = None
         for attempt in range(1, config.mutation_max_attempts + 1):
-            prompt = render_prompt(OPERATION, {
+            prompt = lite_prompt if lite_prompt is not None else render_prompt(OPERATION, {
                 **variables, "previous_error": error if error is not None else "None (first attempt).",
             })
             attempt_dir = artifact_dir / "attempts" / f"attempt_{attempt:03d}"

@@ -21,7 +21,7 @@ class GuiAppTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.runs = self.root / "runs"
         self.app = GuiApp(self.root, self.runs)
         self.process = Mock(pid=12345)
@@ -196,15 +196,20 @@ use_remote_llm: true
             ("/api/start", {"text": "{}"}),
             ("/api/resume", {"run": str(run)}),
         ):
-            with self.subTest(route=route), patch.object(self.app.experiment, "start") as start:
+            process = Mock(pid=12345)
+            process.poll.return_value = 0
+            with self.subTest(route=route), patch("eagle.cli.gui.subprocess.Popen", return_value=process) as start:
                 self.app.post(route, {**body, "connect_only": True})
                 self.assertIn("--connect-only", start.call_args.args[0])
                 self.assertNotIn("--llm-server-port", start.call_args.args[0])
+                self.app.queue.tick()
                 self.app.post(route, {**body, "connect_only": True, "llm_server_port": 12345})
                 self.assertEqual(start.call_args.args[0][-3:], ["--connect-only", "--llm-server-port", "12345"])
+                self.app.queue.tick()
                 address = "http://192.168.1.136:1234"
                 self.app.post(route, {**body, "connect_only": True, "llm_server_address": address})
                 self.assertEqual(start.call_args.args[0][-3:], ["--connect-only", "--llm-server-url", address])
+                self.app.queue.tick()
 
     def test_llm_server_address_persists_in_the_local_workspace(self):
         self.assertIsNone(self.app.metadata()["llm_server_address"])
@@ -317,12 +322,81 @@ use_remote_llm: true
             )
         self.assertEqual(self.app.get("/api/meta", {})["batches"], sorted(batch_names, reverse=True))
         for name in batch_names:
-            with self.subTest(name=name), patch.object(self.app.experiment, "start") as start:
+            process = Mock(pid=12345)
+            process.poll.return_value = 0
+            with self.subTest(name=name), patch("eagle.cli.gui.subprocess.Popen", return_value=process) as start:
                 self.app.post("/api/resume", {"batch": name, "connect_only": True})
                 self.assertEqual(start.call_args.args[0], [
                     sys.executable, "-u", "-m", "eagle", "experiment", "--resume",
                     str(self.root / name), "--connect-only",
                 ])
+                self.app.queue.tick()
+
+    def test_queue_reorders_waiting_versions_and_dispatches_without_a_status_request(self):
+        children = [Mock(pid=12345 + index) for index in range(3)]
+        for child in children:
+            child.poll.return_value = None
+        with patch("eagle.cli.gui.subprocess.Popen", side_effect=children) as start:
+            for name in ("version_a", "version_b", "version_c"):
+                state = self.app.post("/api/queue/add", {"text": f"experiment_name: {name}\n", "mock": True})
+            a, b, c = [item["id"] for item in state["items"]]
+            start.assert_not_called()
+            self.app.post("/api/queue/continue", {})
+            with self.assertRaisesRegex(ValueError, "yet to start"):
+                self.app.post("/api/queue/edit", {"id": a, "operation": "down"})
+            state = self.app.post("/api/queue/edit", {"id": c, "operation": "up"})
+            self.assertEqual([item["id"] for item in state["items"]], [a, c, b])
+            with GuiServer(("127.0.0.1", 0), self.app) as server:
+                for child in children:
+                    child.poll.return_value = 0
+                    server.service_actions()
+            self.assertEqual([Path(call.args[0][6]).name for call in start.call_args_list], [a, c, b])
+        queue = GuiApp(self.root, self.runs).get("/api/jobs", {})["queue"]
+        self.assertFalse(queue["enabled"])
+        self.assertEqual([item["status"] for item in queue["items"]], ["complete"] * 3)
+
+    def test_queue_pause_reopens_and_resumes_the_same_index_with_frozen_flags(self):
+        with patch("eagle.cli.gui.subprocess.Popen", return_value=self.process) as start:
+            state = self.app.post("/api/queue/add", {
+                "text": "random_seeds: [8, 9]\n", "connect_only": True,
+                "llm_server_port": 12345, "skip_final_test": True,
+            })
+            first = state["items"][0]["id"]
+            self.app.post("/api/queue/add", {"text": "experiment_name: next\n"})
+            self.app.post("/api/queue/continue", {})
+            folder = Path(start.call_args.args[0][6])
+            (folder / "experiment.yaml").write_text("schema_version: eagle-experiment-index-v1\nruns: {}\n", encoding="utf-8")
+            self.app.post("/api/queue/pause", {})
+            self.process.poll.return_value = 130
+            self.app.queue.tick()
+            self.assertEqual(start.call_count, 1)
+            reopened = GuiApp(self.root, self.runs)
+            queue = reopened.get("/api/jobs", {})["queue"]
+            self.assertEqual([item["status"] for item in queue["items"]], ["paused", "pending"])
+            self.process.poll.return_value = None
+            state = reopened.post("/api/queue/continue", {})
+            self.assertEqual(state["queue"]["items"][0]["id"], first)
+            self.assertEqual(start.call_args.args[0][5:], [
+                "--resume", str(folder), "--connect-only", "--llm-server-port", "12345", "--skip-final-test",
+            ])
+            self.assertTrue(state["experiment"]["log"].endswith(str(Path("attempt-2/experiment.log"))))
+
+    def test_failed_queue_entry_holds_following_jobs_until_continue(self):
+        state = self.app.post("/api/queue/add", {"text": "experiment_name: failing\n"})
+        self.app.post("/api/queue/add", {"text": "experiment_name: pending\n"})
+        next_process = Mock(pid=12346)
+        next_process.poll.return_value = None
+        with patch("eagle.cli.gui.subprocess.Popen", side_effect=[self.process, next_process]) as start:
+            self.app.post("/api/queue/continue", {})
+            self.process.poll.return_value = 2
+            self.app.queue.tick()
+            self.assertEqual(start.call_count, 1)
+            queue = self.app.get("/api/jobs", {})["queue"]
+            self.assertEqual([item["status"] for item in queue["items"]], ["failed", "pending"])
+            self.assertIn("code 2", queue["items"][0]["error"])
+            result = self.app.post("/api/queue/continue", {})
+            self.assertEqual(result["queue"]["items"][0]["id"], state["items"][0]["id"])
+        self.assertEqual(start.call_count, 2)
 
     def test_resume_rejects_a_folder_without_an_index(self):
         folder = self.root / "configs/batch"

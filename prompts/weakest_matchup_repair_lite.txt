@@ -1,0 +1,7 @@
+Design one MicroRTS counter to the target strategy. Compare the survivors' slot choices and scores against this target. Higher scores are better. In matchup_reflection, briefly explain which choices may help. Return JSON with a one-sentence strategy_description and a complete control_genome.
+
+Target strategy
+$target_strategy
+
+Survivors (first row is the column order)
+$survivor_table

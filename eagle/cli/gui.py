@@ -31,6 +31,7 @@ from eagle.gui_data import (
     config_choices, inspect_run, list_runs, read_config, save_config, validate_config, write_atomic_text,
 )
 from eagle.gui_progress import ExperimentProgress
+from eagle.gui_queue import ExperimentQueue
 from eagle.interrupts import install_interrupt_handlers
 from eagle.operators.adaptive import ReflectionOperatorMode
 from eagle.opponents import EVALUATION_ROSTER, GUI_ONLY_OPPONENTS, rooted_jar_path
@@ -39,7 +40,7 @@ from eagle.opponents import EVALUATION_ROSTER, GUI_ONLY_OPPONENTS, rooted_jar_pa
 ROOT = Path(__file__).resolve().parents[2]
 HTML = Path(__file__).with_name("gui.html")
 IS_WINDOWS = sys.platform == "win32"
-JOB_START_ROUTES = {"/api/start", "/api/start-server", "/api/resume", "/api/watch"}
+JOB_START_ROUTES = {"/api/start", "/api/start-server", "/api/resume", "/api/watch", "/api/queue/continue"}
 
 
 def validate_llm_server_address(address: str | int) -> None:
@@ -99,6 +100,7 @@ def form_options() -> dict:
             "local", "llm_coach", "option_reflection", "reflection",
         ],
         "execution_mode": ["openai", "mock"],
+        "resume_checkpoint_mode": ["auto", "candidate", "generation"],
         "algorithm": ["lexicase", "game_performance_semantic_tiebreak"],
         "survivor_selection": ["mu_plus_lambda"],
         "application": ["microrts"],
@@ -109,7 +111,7 @@ def form_options() -> dict:
         "random_seeds", "use_remote_llm",
         "crossover_rate", "mutation_rate", "stagnation_generations",
         "java_materialization_mode", "candidate_java_mode", "initial_population_mode",
-        "parent_evaluation_mode", "reflection_operator_mode", "execution_mode",
+        "parent_evaluation_mode", "reflection_operator_mode", "execution_mode", "resume_checkpoint_mode",
         "strategy_reflection_probability", "prompt_reflection_probability",
         "code_reflection_probability", "aos_minimum_probability", "tick_limit",
         "match_timeout_seconds", "runs_dir", "microrts_dir",
@@ -125,6 +127,15 @@ def form_options() -> dict:
     return {"choices": choices, "defaults": {key: str(value) if isinstance(value, Path) else value for key, value in defaults.items()}}
 
 
+def config_text(body: dict) -> str:
+    text = body.get("text")
+    if text is not None:
+        return text
+    if not isinstance(body.get("payload"), dict):
+        raise ValueError("Config must be a mapping.")
+    return yaml.safe_dump(body["payload"], sort_keys=False, allow_unicode=True)
+
+
 class Job:
     """One owned CLI child; output lives on disk rather than in a pipe buffer."""
 
@@ -135,6 +146,14 @@ class Job:
         self.progress: ExperimentProgress | None = None
         self.stopping = False
         self.lock = threading.RLock()
+
+    def is_running(self) -> bool:
+        with self.lock:
+            return self.process is not None and self.process.poll() is None
+
+    def start_experiment(self, option: str, target: Path, flags: list[str], folder: Path) -> None:
+        command = [sys.executable, "-u", "-m", "eagle", "experiment", option, str(target), *flags]
+        self.start(command, folder, progress_target=None if option == "--config-dir" else target)
 
     def start(self, command: list[str], folder: Path, *, progress_target: Path | None = None) -> dict:
         with self.lock:
@@ -193,11 +212,15 @@ class Job:
 
 
 class GuiApp:
-    def __init__(self, root: Path, runs_root: Path):
+    def __init__(self, root: Path, runs_root: Path, *, queue_port: int | None = None):
         self.root = root.resolve()
         self.runs_roots = {runs_root.resolve()}
         self.token = secrets.token_urlsafe(32)
         self.experiment = Job(self.root, "experiment")
+        job_root = self.root / "logs/gui"
+        queue_name = "experiment-queue.json" if queue_port is None else f"experiment-queue-{queue_port}.json"
+        self.queue = ExperimentQueue(job_root, job_root / queue_name, self.experiment)
+        self.runs_roots.update(Path(entry.runs_root) for entry in self.queue.entries if entry.runs_root is not None)
         self.server = Job(self.root, "server")
         self.match = Job(self.root, "match")
         self.analysis_export_lock = threading.Lock()
@@ -283,7 +306,9 @@ class GuiApp:
             self.runs_roots.add((self.root / runs).resolve())
             return result
         if path in {"/api/jobs", "/api/status"}:
-            jobs = {"server": self.server.status(), "experiment": self.experiment.status(), "match": self.match.status()}
+            with self.experiment.lock:
+                jobs = {"server": self.server.status(), "experiment": self.experiment.status(),
+                        "match": self.match.status(), "queue": self.queue.status()}
             if path == "/api/status":
                 jobs["runs"] = [run for root in sorted(self.runs_roots.copy()) for run in list_runs(root)]
             return jobs
@@ -313,12 +338,8 @@ class GuiApp:
             if not isinstance(body["payload"], dict):
                 raise ValueError("Config must be a mapping.")
             return {"text": yaml.safe_dump(body["payload"], sort_keys=False, allow_unicode=True)}
-        if path in {"/api/save", "/api/validate", "/api/start", "/api/start-server"}:
-            text = body.get("text")
-            if text is None:
-                if not isinstance(body.get("payload"), dict):
-                    raise ValueError("Config must be a mapping.")
-                text = yaml.safe_dump(body["payload"], sort_keys=False, allow_unicode=True)
+        if path in {"/api/save", "/api/validate", "/api/start", "/api/start-server", "/api/queue/add"}:
+            text = config_text(body)
             config = validate_config(self.root, text)
             if path == "/api/validate":
                 return {"message": "Config 驗證通過。模型檔案由 LLM server 啟動檢查，對手依賴由實驗啟動檢查。"}
@@ -329,24 +350,41 @@ class GuiApp:
             if path == "/api/start-server":
                 if not config.active_primary_model.manages_runtime:
                     raise ValueError("此設定使用外部 LLM endpoint，請在該服務所在主機啟動 server。")
-                if self.experiment.status()["running"]:
-                    raise ValueError("請先停止實驗，再變更或啟動 LLM server。")
-            flags = experiment_flags(body) if path == "/api/start" else []
-            folder = self.root / "logs/gui" / uuid.uuid4().hex
-            folder.mkdir(parents=True)
-            snapshot = folder / "config.yaml"
-            snapshot.write_text(text, encoding="utf-8")
-            if path == "/api/start-server":
-                command = [sys.executable, "-u", "-m", "eagle", "server", "--config", str(snapshot)]
-                return self.server.start(command, folder)
-            self.runs_roots.add((self.root / config.runs_dir).resolve())
-            command = [sys.executable, "-u", "-m", "eagle", "experiment", "--config-dir", str(folder), *flags]
-            return self.experiment.start(command, folder)
-        if path == "/api/resume":
+                with self.experiment.lock:
+                    if self.experiment.is_running() or self.queue.enabled:
+                        raise ValueError("請先暫停實驗佇列，再變更或啟動 LLM server。")
+                    folder = self.root / "logs/gui" / uuid.uuid4().hex
+                    snapshot = folder / "config.yaml"
+                    write_atomic_text(snapshot, text)
+                    command = [sys.executable, "-u", "-m", "eagle", "server", "--config", str(snapshot)]
+                    return self.server.start(command, folder)
+            flags = experiment_flags(body)
+            runs_root = (self.root / config.runs_dir).resolve()
+            source = body.get("path")
+            self.queue.add(
+                config.experiment_name, flags, text=text, runs_root=runs_root,
+                source=source if isinstance(source, str) else None,
+                checkpoint_mode=config.resume_checkpoint_mode, start=path == "/api/start",
+            )
+            self.runs_roots.add(runs_root)
+            return self.experiment.status() if path == "/api/start" else self.queue.status()
+        if path in {"/api/resume", "/api/queue/import"}:
             target = self.batch_path(body["batch"]) if "batch" in body else self.run_path(body["run"])
-            command = [sys.executable, "-u", "-m", "eagle", "experiment", "--resume", str(target),
-                       *experiment_flags(body)]
-            return self.experiment.start(command, self.root / "logs/gui" / uuid.uuid4().hex, progress_target=target)
+            with self.experiment.lock:
+                if any(
+                    item.status != "complete" and (
+                        item.target == str(target) or self.queue.jobs_root / item.id == target
+                    ) for item in self.queue.entries
+                ):
+                    raise ValueError("此實驗已在佇列中，請使用「繼續」。")
+                self.queue.add(target.name, experiment_flags(body), target=target, start=path == "/api/resume")
+            return self.experiment.status() if path == "/api/resume" else self.queue.status()
+        if path == "/api/queue/edit":
+            self.queue.edit(body["id"], body["operation"])
+            return self.queue.status()
+        if path == "/api/queue/continue":
+            self.queue.resume()
+            return self.experiment_state()
         if path == "/api/watch":
             from scripts.run_gui_match import load_candidate_source, resolve_opponent
 
@@ -382,14 +420,22 @@ class GuiApp:
             ]
             return self.match.start(command, self.root / "logs/gui" / uuid.uuid4().hex)
         if path == "/api/stop-experiment":
-            return self.experiment.stop()
+            return self.queue.pause()
+        if path == "/api/queue/pause":
+            self.queue.pause()
+            return self.experiment_state()
         if path == "/api/stop-server":
-            if self.experiment.status()["running"]:
-                raise ValueError("請先停止實驗，再停止 LLM server。")
-            return self.server.stop()
+            with self.experiment.lock:
+                if self.experiment.is_running() or self.queue.enabled:
+                    raise ValueError("請先暫停實驗佇列，再停止 LLM server。")
+                return self.server.stop()
         if path == "/api/stop-match":
             return self.match.stop()
         raise ValueError("Unknown API route.")
+
+    def experiment_state(self) -> dict:
+        with self.experiment.lock:
+            return {"experiment": self.experiment.status(), "queue": self.queue.status()}
 
 
 class GuiServer(ThreadingHTTPServer):
@@ -401,6 +447,15 @@ class GuiServer(ThreadingHTTPServer):
         self.stopping = False
         super().__init__(address, GuiHandler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
+
+    def service_actions(self) -> None:
+        with self.job_start_lock:
+            if not self.stopping:
+                try:
+                    self.app.queue.tick()
+                except OSError as exc:
+                    self.app.queue.enabled = False
+                    print(f"GUI queue could not save its state: {exc}", file=sys.stderr, flush=True)
 
 
 class GuiHandler(BaseHTTPRequestHandler):
@@ -488,7 +543,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--port must be between 0 and 65535.")
     if not args.serve and args.port:
         return supervise_gui(ROOT, args.port, args.runs_root or [], open_browser if args.open else None)
-    app = GuiApp(ROOT, (args.runs_root or [ROOT / "runs"])[0])
+    try:
+        app = GuiApp(ROOT, (args.runs_root or [ROOT / "runs"])[0], queue_port=args.port)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Cannot load GUI queue: {exc}", file=sys.stderr)
+        return 2
     for runs_root in (args.runs_root or [])[1:]:
         app.runs_roots.add(runs_root.expanduser().resolve())
     try:
@@ -508,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
         restore_interrupts()
         with server.job_start_lock:
             server.stopping = True
-        app.experiment.stop()
+        app.queue.pause()
         app.match.stop()
         server.server_close()
         if app.experiment.process is not None:
@@ -516,6 +575,11 @@ def main(argv: list[str] | None = None) -> int:
                 app.experiment.process.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 print("Experiment is still cleaning up; see its GUI log before restarting.", file=sys.stderr)
+            else:
+                try:
+                    app.queue.tick()
+                except OSError as exc:
+                    print(f"GUI queue could not save its stopped state: {exc}", file=sys.stderr)
         app.server.stop()
         if app.server.process is not None:
             try:
