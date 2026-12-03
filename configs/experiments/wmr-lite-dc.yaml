@@ -33,7 +33,7 @@ framework:
   bundle_version: eagle-framework-bundle-v1
   bundle_sha256: f674a580f0db088bd3436232d2dd36d071a231c9886f480a7aaed25669203e2b
   evolution_mode: local
-  weakest_matchup_repair_interval: 1
+  weakest_matchup_repair_interval: 5
   weakest_matchup_repair_variant: lite
   model: gpt-6.1-sol
   gpt_initial_candidates: 1
@@ -48,8 +48,7 @@ llm:
 microrts_dir: third_party/microrts
 match_timeout_seconds: 120
 match_artifact_mode: compact
-stagnation_generations: 5
-stagnation_mode: best_game_performance
+stagnation_generations: 0
 evaluation:
   mode: self_play
   self_play_survivor_policy: diversity_control

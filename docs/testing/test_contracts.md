@@ -23,7 +23,7 @@ certified by mock/unit checks.
 `test_weakest_matchup_repair` covers baseline config equivalence, matchup
 aggregation and seeded ties, frozen-bundle response validation and attempt
 artifacts, the G5 replacement restricted to the lowest Game Performance seat,
-and checkpoint/resume with both diversity seats intact. The current WMR-Lite
+and checkpoint/resume with both diversity seats intact. The lite-fast
 comparison checks cover repair in every positive generation, convergence after
 five non-improving generations, and restoration of the counter and score on resume.
 

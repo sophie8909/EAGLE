@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from eagle.config import ExperimentConfig, WMR_LITE_COMPARISON_NAMES
+from eagle.config import ExperimentConfig, LITE_FAST_COMPARISON_NAMES, WMR_LITE_COMPARISON_NAMES
 from eagle.experiment_index import EXPERIMENT_INDEX_SCHEMA_VERSION, decode_experiment_run_index
 from eagle.run_artifacts import RUN_SCHEMA_VERSION
 
@@ -303,7 +303,7 @@ def _comparison_metadata(path: Path) -> dict[str, str]:
     if framework_hash != "unknown":
         identity += f"__{framework_hash[:10]}"
     chart_name = f"{chart_init} · {chart_evolution}"
-    if experiment_name in WMR_LITE_COMPARISON_NAMES:
+    if experiment_name in WMR_LITE_COMPARISON_NAMES | LITE_FAST_COMPARISON_NAMES:
         chart_name = short_name = experiment_name
     return {
         "name": short_name,
@@ -443,6 +443,9 @@ def discover(root: Path, runs_roots) -> dict:
                 config_path = index.parent / name
                 seeds = _planned_seeds(config_path)
                 planned = _yaml(config_path)
+                planned_name = planned.get("experiment_name")
+                if not override and isinstance(planned_name, str) and planned_name in LITE_FAST_COMPARISON_NAMES:
+                    identity = label = planned_name
                 if planned.get("java_materialization_mode") or _mapping(planned.get("framework") or {}).get("evolution_mode"):
                     comparison = _comparison_metadata(config_path)
             except _READ_ERRORS as exc:
@@ -510,7 +513,8 @@ def discover(root: Path, runs_roots) -> dict:
             elif len(parts) == 2 and parts[0].startswith("seed_"):
                 version = root_path.name
             if version:
-                experiment = version if version in WMR_LITE_COMPARISON_NAMES else "gui_results"
+                named_comparisons = WMR_LITE_COMPARISON_NAMES | LITE_FAST_COMPARISON_NAMES
+                experiment = version if version in named_comparisons else "gui_results"
                 try:
                     comparison = _comparison_metadata(path)
                     identity = comparison["id"]

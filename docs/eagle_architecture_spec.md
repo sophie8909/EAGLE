@@ -962,7 +962,7 @@ Game Performance seat within the score-ranked prefix. The diversity seats
 keep their selected occupants. With MaxSolve, the replacement seat is the last
 Game Performance fill seat. If coverage used all seats, the evaluated proposal
 is recorded with `coverage_protected` and the entire selected population survives.
-The WMR-Lite DC and MaxSolve comparison configs run it each positive
+The separate lite-fast DC and MaxSolve configs run it each positive
 generation and stop after five generations without improvement in best Game
 Performance. The [convergence contract](architecture/evolutionary_flow.md#convergence-termination)
 defines the comparison baseline, including opponent refresh and resume.

@@ -333,7 +333,8 @@ function renderQueue(state){
   const name=document.createElement('strong');name.textContent=item.label;
   description.append(name);
   const wmrLite=['wmr-lite-dc','wmr-lite-maxsolve'].includes(item.label);
-  const reflection=wmrLite?'本地 EA，每 5 代加入 Qwen 反思與補強提案':null;
+  const reflection=item.label==='lite-fast-interleaved'?'每個 seed 依序跑 DC、MaxSolve。每代反思，連續五代未進步就停止':
+   wmrLite?'本地 EA，每 5 代加入 Qwen 反思與補強提案':null;
   const details=[reflection,item.target??item.source,checkpointOptions[item.checkpoint_mode]].filter(Boolean);
   if(details.length){
    const note=document.createElement('small');note.textContent=details.join(' · ');description.append(note);

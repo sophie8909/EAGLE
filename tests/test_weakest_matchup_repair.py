@@ -17,6 +17,7 @@ from eagle.evaluation.runtime_evaluation import MatchResult
 from eagle.evolution.generation import run_generation_step
 from eagle.evolution.resume import load_resume_config, resume_search
 from eagle.evolution.search import _new_run_directory, _result_version_folder, run_search
+from eagle.experiment import resolve_experiment_configs
 from eagle.evolution.weakest_matchup_repair import (
     SCHEMA_VERSION,
     build_matchup_evidence,
@@ -34,8 +35,8 @@ EXPERIMENTS = Path(__file__).resolve().parents[1] / "configs" / "experiments"
 BASELINE_CONFIG = EXPERIMENTS / "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12.yaml"
 WMR_CONFIG = EXPERIMENTS / "1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml"
 WMR_LITE_CONFIG = EXPERIMENTS / "1122_wmr_lite_1gpt_9qwen_50x10_seed8_12.yaml"
-WMR_LITE_DC_CONFIG = EXPERIMENTS / "wmr-lite-dc.yaml"
-WMR_LITE_MAXSOLVE_CONFIG = EXPERIMENTS / "wmr-lite-maxsolve.yaml"
+LITE_FAST_BATCH = EXPERIMENTS / "lite-fast-interleaved"
+LITE_FAST_DC_CONFIG = LITE_FAST_BATCH / "seed-08-lite-fast-dc.yaml"
 
 
 def _successful_mock_matches(*, config, opponent_pool, **kwargs):
@@ -330,18 +331,32 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires a positive"):
             replace(lite, framework_weakest_matchup_repair_interval=0).validate()
 
-    def test_wmr_lite_comparison_configs_reflect_every_generation_and_stop_after_five(self):
-        for config_path in (WMR_LITE_DC_CONFIG, WMR_LITE_MAXSOLVE_CONFIG):
-            with self.subTest(config=config_path.name):
-                config = ExperimentConfig.from_file(config_path)
-                self.assertEqual(config.framework_weakest_matchup_repair_interval, 1)
-                self.assertEqual(config.stagnation_mode, "best_game_performance")
-                self.assertEqual(config.stagnation_generations, 5)
+    def test_lite_fast_interleaves_both_variants_by_seed(self):
+        configs = [ExperimentConfig.from_file(path) for path in resolve_experiment_configs(LITE_FAST_BATCH)]
+        self.assertEqual(
+            [(config.seed_schedule, config.experiment_name) for config in configs],
+            [((seed,), f"lite-fast-{variant}") for seed in range(8, 13) for variant in ("dc", "maxsolve")],
+        )
+        for config in configs:
+            with self.subTest(config=config.experiment_name, seed=config.seed_schedule):
+                variant = config.experiment_name.removeprefix("lite-fast-")
+                original = ExperimentConfig.from_file(EXPERIMENTS / f"wmr-lite-{variant}.yaml")
+                self.assertEqual(original.framework_weakest_matchup_repair_interval, 5)
+                self.assertEqual(original.stagnation_generations, 0)
+                self.assertEqual(_result_version_folder(config), config.experiment_name)
+                self.assertEqual(
+                    config.to_mapping(),
+                    replace(
+                        original, experiment_name=config.experiment_name, random_seeds=config.random_seeds,
+                        framework_weakest_matchup_repair_interval=1, stagnation_generations=5,
+                        stagnation_mode="best_game_performance",
+                    ).to_mapping(),
+                )
 
     def test_lite_reflects_each_completed_generation_and_resumes_best_score_stagnation(self):
         with tempfile.TemporaryDirectory() as directory:
             config = replace(
-                ExperimentConfig.from_file(WMR_LITE_DC_CONFIG),
+                ExperimentConfig.from_file(LITE_FAST_DC_CONFIG),
                 runs_dir=Path(directory), generations=8, population_size=4,
                 framework_gpt_initial_candidates=0, framework_qwen_initial_candidates=0,
             )
@@ -394,7 +409,7 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
     def test_best_score_improvement_resets_and_generation_six_refresh_rebases(self):
         with tempfile.TemporaryDirectory() as directory:
             config = replace(
-                ExperimentConfig.from_file(WMR_LITE_DC_CONFIG),
+                ExperimentConfig.from_file(LITE_FAST_DC_CONFIG),
                 runs_dir=Path(directory), generations=9, population_size=4,
                 framework_gpt_initial_candidates=0, framework_qwen_initial_candidates=0,
             )

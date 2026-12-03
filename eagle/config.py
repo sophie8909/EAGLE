@@ -56,6 +56,7 @@ MU_PLUS_LAMBDA_SELECTION = "mu_plus_lambda"
 LEXICASE_SELECTION = "lexicase"
 GAME_PERFORMANCE_SEMANTIC_SELECTION = "game_performance_semantic_tiebreak"
 WMR_LITE_COMPARISON_NAMES = frozenset({"wmr-lite-dc", "wmr-lite-maxsolve"})
+LITE_FAST_COMPARISON_NAMES = frozenset({"lite-fast-dc", "lite-fast-maxsolve"})
 FITNESS_TIE_TOLERANCE = 1.0
 CANDIDATE_JAVA_MODES = ("generated_phenotype", "inherited_genotype")
 INITIAL_POPULATION_MODES = ("configured_seeds", "llm_generated_policies")

@@ -16,7 +16,7 @@ from typing import Callable
 
 from eagle.artifacts import write_run_config
 from eagle.candidate import has_completed_evaluation
-from eagle.config import ExperimentConfig, WMR_LITE_COMPARISON_NAMES
+from eagle.config import ExperimentConfig, LITE_FAST_COMPARISON_NAMES, WMR_LITE_COMPARISON_NAMES
 from eagle.evaluation.compiler import require_java_toolchain
 from eagle.evaluation.opponents import preflight_evaluation_opponents
 from eagle.evaluation.pipeline import evaluate_population
@@ -54,7 +54,7 @@ _WSL = sys.platform == "linux" and "microsoft" in platform.release().lower()
 
 def _result_version_folder(config: ExperimentConfig) -> str:
     """Return the comparison dimensions used in a GUI-facing result folder."""
-    if config.experiment_name in WMR_LITE_COMPARISON_NAMES:
+    if config.experiment_name in WMR_LITE_COMPARISON_NAMES | LITE_FAST_COMPARISON_NAMES:
         return config.experiment_name
     population = int(config.population_size)
     if config.framework_gpt_initial_candidates and config.framework_qwen_initial_candidates:

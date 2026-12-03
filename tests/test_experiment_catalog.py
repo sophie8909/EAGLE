@@ -173,6 +173,21 @@ class ExperimentCatalogTests(unittest.TestCase):
         self.assertIn("diversity seats", metadata["survivor_selection"])
         self.assertTrue(metadata["opponent_refresh"].startswith("每 5 代"))
 
+    def test_lite_fast_batch_groups_seed_configs_by_variant(self):
+        batch = self.root / "configs/experiments/lite-fast-interleaved"
+        for seed in (8, 9):
+            for name in ("lite-fast-dc", "lite-fast-maxsolve"):
+                self.yaml(batch / f"seed-{seed:02d}-{name}.yaml", {
+                    "experiment_name": name, "random_seeds": [seed], "generations": 50,
+                    "framework": {"evolution_mode": "local", "weakest_matchup_repair_interval": 1,
+                                  "weakest_matchup_repair_variant": "lite"},
+                })
+        treatments = discover(self.root, [self.runs])["treatments"]
+        self.assertEqual(
+            [(row["experiment"], row["treatment"], row["expected_seeds"]) for row in treatments],
+            [("lite-fast-interleaved", name, [8, 9]) for name in ("lite-fast-dc", "lite-fast-maxsolve")],
+        )
+
     def test_wmr_lite_survivor_variants_have_separate_exportable_names(self):
         for name, policy in (
             ("wmr-lite-dc", "diversity_control"), ("wmr-lite-maxsolve", "maxsolve"),
