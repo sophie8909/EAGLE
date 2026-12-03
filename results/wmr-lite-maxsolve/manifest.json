@@ -13,7 +13,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "c7974056e3026a74ae54ab6d0361aed1ce5fca908da72cd11dadae19ebcda91b",
+      "sha256": "1aae1d29cec572ea1aa12d5c6ee03fbd93b01d82b38926c9dc2413236a553e74",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -26,7 +26,7 @@
       }
     },
     "opponents": {
-      "sha256": "395c9e938b1f85c78ffbc989ff478c4f6bf53a5af6e06c0557dbe41d2ec36b2f",
+      "sha256": "02e86cb9e332fdb9f377da1d819ca607c0b65763c3c1e3b62fc8f19ad24fe7b1",
       "types": {
         "counted": "integer",
         "draws": "integer",
@@ -46,7 +46,7 @@
       }
     },
     "fixed_coverage": {
-      "sha256": "71da608b89278d759e6e5cadd3eec560153e44a5af772d89dcad8070ffe6eb32",
+      "sha256": "e8d3f2ac62c7111afd301b54ea644e891148466a69149bea6025fd3f37ed896e",
       "types": {
         "coverage": "json",
         "generation": "integer",
@@ -72,6 +72,23 @@
           "fixed": true,
           "final": true
         }
+      },
+      {
+        "experiment": "wmr-lite-maxsolve",
+        "treatment": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
+        "label": "wmr-lite-maxsolve",
+        "seed": 9,
+        "run_id": "20261203_002443_556924",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
       }
     ],
     "treatments": [
@@ -80,7 +97,8 @@
         "treatment": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
         "label": "wmr-lite-maxsolve",
         "expected_seeds": [
-          8
+          8,
+          9
         ],
         "comparison": {
           "name": "wmr-lite-maxsolve",

@@ -13,7 +13,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "85f3b5bd17d486abad68427328a088331d4c8e33df3d3c5eec1078d7461c2e4c",
+      "sha256": "cdc13e5d414fdb883dbc7cb8fd713ff6000d615d0fc54aed816234b2d91bd4c4",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -26,7 +26,7 @@
       }
     },
     "opponents": {
-      "sha256": "df00085bd6e7b7f6649c55cfd679ca0a88e3ecddfaa4a320a011e9039775f52b",
+      "sha256": "40cc8b971b9f07d9144354bd30e4dbfe82b6dbb8a11f1a40445ad0cd29a5bde3",
       "types": {
         "counted": "integer",
         "draws": "integer",
@@ -46,7 +46,7 @@
       }
     },
     "fixed_coverage": {
-      "sha256": "78f283d5f0344e9b1740003397758e80c393263df42fbee534d0c1424ce59918",
+      "sha256": "22183cd24f2f8d0c9d77489997c083d9ddb33ccc167c4154078ed17dfe59a0f0",
       "types": {
         "coverage": "json",
         "generation": "integer",
@@ -72,6 +72,23 @@
           "fixed": true,
           "final": true
         }
+      },
+      {
+        "experiment": "wmr-lite-dc",
+        "treatment": "10_frozen_initial_genomes__game_performance_plus_diversity_per_generation__weakest_matchup_repair_lite__yes__w-a8ed1931bc7d",
+        "label": "wmr-lite-dc",
+        "seed": 9,
+        "run_id": "20261202_135040_478804",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
       }
     ],
     "treatments": [
@@ -80,7 +97,8 @@
         "treatment": "10_frozen_initial_genomes__game_performance_plus_diversity_per_generation__weakest_matchup_repair_lite__yes__w-a8ed1931bc7d",
         "label": "wmr-lite-dc",
         "expected_seeds": [
-          8
+          8,
+          9
         ],
         "comparison": {
           "name": "wmr-lite-dc",
