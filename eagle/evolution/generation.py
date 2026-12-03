@@ -31,7 +31,7 @@ from eagle.framework_versions import config_for_population
 from eagle.generation.backend import ExistingJavaPhenotypeBackend
 from eagle.operators.adaptive import ReflectionOperatorController
 from eagle.operators.selection import (
-    maxsolve_performance_seat, population_signature, select_next_generation,
+    best_game_performance, maxsolve_performance_seat, population_signature, select_next_generation,
     self_play_performance_seat_count,
 )
 from eagle.operators.strategy import cleanup_retired_match_traces
@@ -65,6 +65,13 @@ class GenerationStepResult:
     aos_record: dict[str, Any]
     stop_reason: str | None
     config: ExperimentConfig | None = None
+    stagnation_best_game_performance: float | None = None
+
+
+def stagnation_stop_reason(config: ExperimentConfig, stagnation_count: int) -> str | None:
+    if 0 < config.stagnation_generations <= stagnation_count:
+        return f"stagnation_{config.stagnation_generations}_generations"
+    return None
 
 
 def run_generation_step(
@@ -88,6 +95,7 @@ def run_generation_step(
     generation_client: Any,
     mutations: Any,
     operator_controller: ReflectionOperatorController,
+    stagnation_best_game_performance: float | None = None,
 ) -> GenerationStepResult:
     """Run one generation for both new searches and resumed searches.
 
@@ -321,11 +329,16 @@ def run_generation_step(
         next_population,
         selection_mode=config.algorithm,
     )
-    stagnation = (
-        stagnation_count + 1
-        if next_signature == population_state_signature
-        else 0
-    )
+    if config.stagnation_mode == "best_game_performance":
+        baseline = stagnation_best_game_performance
+        if baseline is None or snapshot_refreshed or context_migration_required:
+            # Use the reevaluated parents when the opponent snapshot is refreshed.
+            baseline = best_game_performance(parents_for_generation)
+        current_best = best_game_performance(next_population)
+        stagnation = 0 if current_best > baseline else stagnation_count + 1
+        stagnation_best_game_performance = max(baseline, current_best)
+    else:
+        stagnation = stagnation_count + 1 if next_signature == population_state_signature else 0
     diversity = generation_diversity_metrics(
         next_population,
         previous_archive_niches=archive_before,
@@ -364,6 +377,7 @@ def run_generation_step(
         diversity=diversity,
         aos=aos_record,
         stagnation_count=stagnation,
+        stagnation_best_game_performance=stagnation_best_game_performance,
     )
     cleanup_retired_match_traces(
         candidates_dir,
@@ -371,9 +385,7 @@ def run_generation_step(
         surviving_candidate_ids={candidate.id for candidate in next_population},
     )
     print(diversity_console_summary(generation, diversity), flush=True)
-    stop_reason = None
-    if config.stagnation_generations > 0 and stagnation >= config.stagnation_generations:
-        stop_reason = f"stagnation_{config.stagnation_generations}_generations"
+    stop_reason = stagnation_stop_reason(config, stagnation)
     return GenerationStepResult(
         population=next_population,
         self_play_opponent_snapshot=self_play_opponent_snapshot,
@@ -384,4 +396,5 @@ def run_generation_step(
         aos_record=aos_record,
         stop_reason=stop_reason,
         config=config,
+        stagnation_best_game_performance=stagnation_best_game_performance,
     )

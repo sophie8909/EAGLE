@@ -396,6 +396,7 @@ def initialize_run_manifest(
             "framework_initial_genome_count": config.framework_initial_genome_count if config.java_materialization_mode == "framework_slots" else None,
             "framework_initial_genomes_sha256": config.framework_initial_genomes_sha256 if config.java_materialization_mode == "framework_slots" else None,
             "self_play_survivor_policy": config.self_play_survivor_policy,
+            "stagnation_mode": config.stagnation_mode,
             "framework_bootstrap_backend": config.framework_bootstrap_backend if config.java_materialization_mode == "framework_slots" else None,
             "framework_bootstrap_scope": config.framework_bootstrap_scope if config.java_materialization_mode == "framework_slots" else None,
             "framework_bootstrap_max_attempts": (
@@ -560,6 +561,7 @@ def record_generation(
     diversity: dict[str, Any] | None = None,
     aos: dict[str, Any] | None = None,
     stagnation_count: int = 0,
+    stagnation_best_game_performance: float | None = None,
 ) -> None:
     """Record the surviving population after selection exactly once."""
     metrics = generation_metrics(generation, population, diversity=diversity)
@@ -600,6 +602,8 @@ def record_generation(
             "generation": generation,
         },
     }
+    if stagnation_best_game_performance is not None:
+        snapshot["stagnation_best_game_performance"] = stagnation_best_game_performance
     generations_dir = run_dir / "generations"
     generations_dir.mkdir(parents=True, exist_ok=True)
     policy_index_path = generations_dir / f"generation_{generation:04d}_policies.jsonl"

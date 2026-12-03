@@ -626,6 +626,12 @@ WMR procedure above. The backend receives the legal response schema as structure
 output metadata. Each Lite retry uses the same compact prompt with its own
 sampling seed. The run manifest records the variant for resume and comparison.
 
+The `wmr-lite-dc` and `wmr-lite-maxsolve` comparison configs use interval `1`,
+so they run WMR-Lite after survivor selection in every evolutionary generation.
+After the repair, [convergence termination](evolutionary_flow.md#convergence-termination)
+stops the search after five consecutive generations without a higher best
+Game Performance.
+
 ## Downstream semantics
 
 Framework slots change only genotype construction and deterministic Java

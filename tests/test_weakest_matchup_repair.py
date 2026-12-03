@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 from eagle.candidate import Candidate
 from eagle.config import ExperimentConfig
+from eagle.evaluation.runtime_evaluation import MatchResult
 from eagle.evolution.generation import run_generation_step
 from eagle.evolution.resume import load_resume_config, resume_search
 from eagle.evolution.search import _new_run_directory, _result_version_folder, run_search
@@ -33,6 +34,26 @@ EXPERIMENTS = Path(__file__).resolve().parents[1] / "configs" / "experiments"
 BASELINE_CONFIG = EXPERIMENTS / "1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12.yaml"
 WMR_CONFIG = EXPERIMENTS / "1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml"
 WMR_LITE_CONFIG = EXPERIMENTS / "1122_wmr_lite_1gpt_9qwen_50x10_seed8_12.yaml"
+WMR_LITE_DC_CONFIG = EXPERIMENTS / "wmr-lite-dc.yaml"
+WMR_LITE_MAXSOLVE_CONFIG = EXPERIMENTS / "wmr-lite-maxsolve.yaml"
+
+
+def _successful_mock_matches(*, config, opponent_pool, **kwargs):
+    results = []
+    map_count = len(config.evaluation_maps)
+    for opponent in opponent_pool:
+        for index in range(config.fixed_matches_per_opponent):
+            player = index % 2
+            map_index = (index // 2) % map_count
+            results.append(MatchResult(
+                ok=True, score=100.0, command=["java"], winner=player,
+                raw_result={"winner": player, "result": f"p{player}_win"},
+                match_index=index, candidate_player=player,
+                opponent=opponent.opponent_id, opponent_id=opponent.opponent_id,
+                map_path=config.evaluation_maps[map_index], map_id=f"map-{map_index}",
+                round_index=index // (2 * map_count), status="success",
+            ))
+    return results, None
 
 
 class WeakestMatchupEvidenceTests(unittest.TestCase):
@@ -308,6 +329,97 @@ class WeakestMatchupRepairWorkflowTests(unittest.TestCase):
             replace(lite, framework_weakest_matchup_repair_variant="unknown").validate()
         with self.assertRaisesRegex(ValueError, "requires a positive"):
             replace(lite, framework_weakest_matchup_repair_interval=0).validate()
+
+    def test_wmr_lite_comparison_configs_reflect_every_generation_and_stop_after_five(self):
+        for config_path in (WMR_LITE_DC_CONFIG, WMR_LITE_MAXSOLVE_CONFIG):
+            with self.subTest(config=config_path.name):
+                config = ExperimentConfig.from_file(config_path)
+                self.assertEqual(config.framework_weakest_matchup_repair_interval, 1)
+                self.assertEqual(config.stagnation_mode, "best_game_performance")
+                self.assertEqual(config.stagnation_generations, 5)
+
+    def test_lite_reflects_each_completed_generation_and_resumes_best_score_stagnation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = replace(
+                ExperimentConfig.from_file(WMR_LITE_DC_CONFIG),
+                runs_dir=Path(directory), generations=8, population_size=4,
+                framework_gpt_initial_candidates=0, framework_qwen_initial_candidates=0,
+            )
+            run_dir = config.runs_dir / "wmr-lite-every-generation"
+            scores = iter((0.5, 0.4, 0.3, 0.2, 0.1, 0.4))
+
+            def interrupt_at_g3(**kwargs):
+                if kwargs["generation"] == 3:
+                    raise KeyboardInterrupt
+                return run_generation_step(**kwargs)
+
+            with (
+                redirect_stdout(StringIO()),
+                patch("eagle.evaluation.pipeline._append_match_timing_events"),
+                patch("eagle.evaluation.pipeline.match_module.evaluate_matches", side_effect=_successful_mock_matches),
+                patch("eagle.evolution.generation.best_game_performance", side_effect=lambda _: next(scores)),
+                patch("eagle.evolution.loop.run_generation_step", side_effect=interrupt_at_g3),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                run_search(config, run_id=run_dir.name, mock=True)
+
+            generation, _ = load_resume_population(run_dir)
+            self.assertEqual(generation, 2)
+            checkpoint = json.loads((run_dir / "generations/generation_0002.json").read_text())
+            self.assertEqual(checkpoint["stagnation_count"], 2)
+            self.assertEqual(checkpoint["stagnation_best_game_performance"], 0.5)
+            self.assertFalse((run_dir / "generations/generation_0000_weakest_matchup_repair").exists())
+
+            with (
+                redirect_stdout(StringIO()),
+                patch("eagle.evaluation.pipeline._append_match_timing_events"),
+                patch("eagle.evaluation.pipeline.match_module.evaluate_matches", side_effect=_successful_mock_matches),
+                patch("eagle.evolution.generation.best_game_performance", side_effect=lambda _: next(scores)),
+            ):
+                result = resume_search(run_dir=run_dir, mock=True)
+
+            self.assertEqual(result.completed_generation, 5)
+            manifest = json.loads((run_dir / "manifest.json").read_text())
+            self.assertEqual(manifest["stop_reason"], "stagnation_5_generations")
+            self.assertEqual(
+                [path.parent.name for path in sorted((run_dir / "generations").glob(
+                    "generation_*_weakest_matchup_repair/result.json"
+                ))],
+                [f"generation_{generation:04d}_weakest_matchup_repair" for generation in range(1, 6)],
+            )
+            final_snapshot = json.loads((run_dir / "generations/generation_0005.json").read_text())
+            self.assertEqual(final_snapshot["stagnation_count"], 5)
+            self.assertEqual(final_snapshot["stagnation_best_game_performance"], 0.5)
+
+    def test_best_score_improvement_resets_and_generation_six_refresh_rebases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = replace(
+                ExperimentConfig.from_file(WMR_LITE_DC_CONFIG),
+                runs_dir=Path(directory), generations=9, population_size=4,
+                framework_gpt_initial_candidates=0, framework_qwen_initial_candidates=0,
+            )
+            run_dir = config.runs_dir / "wmr-lite-refresh-rebase"
+            scores = iter((0.5, 0.4, 0.3, 0.6, 0.6, 0.6, 0.7, 0.6, 0.6, 0.6))
+
+            with (
+                redirect_stdout(StringIO()),
+                patch("eagle.evaluation.pipeline._append_match_timing_events"),
+                patch("eagle.evaluation.pipeline.match_module.evaluate_matches", side_effect=_successful_mock_matches),
+                patch("eagle.evolution.generation.best_game_performance", side_effect=lambda _: next(scores)),
+            ):
+                result = run_search(config, run_id=run_dir.name, mock=True)
+
+            self.assertEqual(result.completed_generation, 8)
+            manifest = json.loads((run_dir / "manifest.json").read_text())
+            self.assertEqual(manifest["stop_reason"], "stagnation_5_generations")
+            generation_three = json.loads((run_dir / "generations/generation_0003.json").read_text())
+            self.assertEqual(generation_three["stagnation_count"], 0)
+            self.assertEqual(generation_three["stagnation_best_game_performance"], 0.6)
+            generation_five = json.loads((run_dir / "generations/generation_0005.json").read_text())
+            self.assertEqual(generation_five["stagnation_count"], 2)
+            generation_six = json.loads((run_dir / "generations/generation_0006.json").read_text())
+            self.assertEqual(generation_six["stagnation_count"], 3)
+            self.assertEqual(generation_six["stagnation_best_game_performance"], 0.7)
 
     def test_g5_replaces_lowest_score_seat_and_checkpoints_before_g6_resume(self):
         with tempfile.TemporaryDirectory() as directory:

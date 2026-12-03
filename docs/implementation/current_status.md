@@ -22,7 +22,9 @@ The variant is recorded and checked when resuming a run.
 
 The WMR-Lite comparison configs differ in survivor policy. `wmr-lite-dc` uses
 the existing score and diversity seats. `wmr-lite-maxsolve` selects for opponent
-coverage and fills any spare seats by Game Performance. Both policies preserve
+coverage and fills any spare seats by Game Performance. The comparison configs
+now run WMR-Lite each evolutionary generation and stop after five consecutive
+generations without a higher best Game Performance. Both policies preserve
 their reserved selections through WMR. The queue comparison supplies one
 frozen GPT + Qwen G0 population per seed to both treatments.
 

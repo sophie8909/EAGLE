@@ -151,6 +151,15 @@ def best_candidate(population: list[Candidate]) -> Candidate | None:
     )
 
 
+def best_game_performance(population: list[Candidate]) -> float:
+    """Return the highest valid score in an evaluated self-play population."""
+    return max(
+        _game_performance(candidate)
+        for candidate in population
+        if has_completed_evaluation(candidate)
+    )
+
+
 def population_signature(
     population: list[Candidate],
     *,

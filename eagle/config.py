@@ -282,6 +282,7 @@ class ExperimentConfig:
     resource_scale: float = 10.0
     unit_material_values: tuple[tuple[str, float], ...] = DEFAULT_UNIT_MATERIAL_VALUES
     stagnation_generations: int = 10
+    stagnation_mode: str = field(default="population", kw_only=True)
     reflection_operator_mode: ReflectionOperatorMode = ReflectionOperatorMode.AOS_HEAD2HEAD
     strategy_reflection_probability: float = 0.20
     prompt_reflection_probability: float = 0.80
@@ -693,6 +694,7 @@ class ExperimentConfig:
             resource_scale=float(payload.get("resource_scale", 10.0)),
             unit_material_values=_parse_unit_material_values(payload.get("unit_material_values")),
             stagnation_generations=int(payload.get("stagnation_generations", 10)),
+            stagnation_mode=str(payload.get("stagnation_mode", "population")),
             reflection_operator_mode=reflection_operator_mode,
             strategy_reflection_probability=float(payload.get("strategy_reflection_probability", 0.20)),
             prompt_reflection_probability=float(prompt_probability),
@@ -952,6 +954,10 @@ class ExperimentConfig:
             raise ValueError("generation_max_attempts must be at least 1.")
         if self.stagnation_generations < 0:
             raise ValueError("stagnation_generations must be at least 0.")
+        if self.stagnation_mode not in {"population", "best_game_performance"}:
+            raise ValueError("stagnation_mode must be population or best_game_performance.")
+        if self.stagnation_mode == "best_game_performance" and self.evaluation_mode != "self_play":
+            raise ValueError("stagnation_mode best_game_performance requires self_play evaluation.")
         self.reflection_operator_settings.validate()
         if self.tick_limit < 1:
             raise ValueError("tick_limit must be at least 1.")
@@ -1277,6 +1283,7 @@ class ExperimentConfig:
             "resource_scale": self.resource_scale,
             "unit_material_values": dict(self.unit_material_values),
             "stagnation_generations": self.stagnation_generations,
+            "stagnation_mode": self.stagnation_mode,
         }
         if self.random_seeds:
             mapping["random_seeds"] = list(self.random_seeds)

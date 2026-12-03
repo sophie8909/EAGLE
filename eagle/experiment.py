@@ -360,13 +360,15 @@ class ExperimentOrchestrator:
             config = replace(persisted, **llm_options)
             config.validate()
             manifest_path = resume_dir / "manifest.json"
-            latest_generation = load_manifest(resume_dir).get("latest_generation") if manifest_path.is_file() else None
+            manifest = load_manifest(resume_dir) if manifest_path.is_file() else {}
+            latest_generation = manifest.get("latest_generation")
             _print_non_batch_output(
                 config=config,
                 config_path=config_path or resume_dir / "config.yaml",
                 completed_generation=latest_generation,
             )
-            if latest_generation is None or int(latest_generation) < config.generations:
+            stopped_early = manifest.get("status") == "complete" and bool(manifest.get("stop_reason"))
+            if not stopped_early and (latest_generation is None or int(latest_generation) < config.generations):
                 ensure_runtime(config)
             result = resume_run(resume_dir)
             _run_final_test_if_eligible(
@@ -524,7 +526,10 @@ class ExperimentOrchestrator:
                             f"Generation {latest_generation}/{persisted.generations}: resuming from checkpoint",
                             flush=True,
                         )
-                    if latest_generation is None or int(latest_generation) < persisted.generations:
+                    stopped_early = search_complete and bool(manifest.get("stop_reason"))
+                    if not stopped_early and (
+                        latest_generation is None or int(latest_generation) < persisted.generations
+                    ):
                         ensure_runtime(persisted)
                     result = resume_run(indexed_run)
             if indexed_run is None:

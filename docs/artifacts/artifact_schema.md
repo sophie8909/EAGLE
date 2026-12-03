@@ -267,6 +267,14 @@ Static mode records `reward_source: static`, null rewards, and unchanged
 probabilities. Resume restores adaptive state from the latest generation file.
 There is no `generation_metrics.jsonl` or `final_population.json` in new runs.
 
+The run config records the stagnation threshold and mode, and the manifest
+records the mode for resume validation. Runs with `stagnation_mode:
+best_game_performance` record `stagnation_best_game_performance` in each
+positive generation snapshot alongside `stagnation_count`. The score is the
+running high within the active opponent snapshot, seeded from the evaluated
+parents at a refresh. Resume restores both values from the last committed
+generation. Older manifests without a mode use `population`.
+
 Candidate recovery adds atomic `eagle-candidate-checkpoint-v1` records under
 `checkpoints/generation_<nnnn>/`. Each evaluated-candidate record pins the
 replayed input digest and references canonical candidate, Java, and class

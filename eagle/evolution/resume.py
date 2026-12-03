@@ -37,6 +37,7 @@ from eagle.run_artifacts import (
     mark_run_started,
 )
 from eagle.evolution.checkpoints import CandidateCheckpoints
+from eagle.evolution.generation import stagnation_stop_reason
 from eagle.evolution.loop import SearchResult, continue_search, finish_search
 from eagle.strategy_diversity import (
     ensure_strategy_archive,
@@ -136,6 +137,8 @@ def load_resume_config(run_dir: Path) -> ExperimentConfig:
             raise ValueError("Resume config/manifest self-play survivor policy mismatch.")
         if manifest.get("resume_checkpoint_mode", "auto") != persisted_config.resume_checkpoint_mode:
             raise ValueError("Resume checkpoint mode differs from the run manifest.")
+        if manifest.get("stagnation_mode", "population") != persisted_config.stagnation_mode:
+            raise ValueError("Resume config/manifest stagnation mode mismatch.")
         manifest_protocol = manifest.get("evolution_protocol")
         protocol_mismatch = (
             manifest_protocol != payload.get("evolution_protocol")
@@ -234,7 +237,9 @@ def _resume_search_impl(
         require_buffered_round_states(config.microrts_dir)
     manifest = load_manifest(run_dir)
     latest_generation = manifest.get("latest_generation")
-    if not mock and (latest_generation is None or int(latest_generation) < config.generations):
+    if not mock and manifest.get("status") != "complete" and (
+        latest_generation is None or int(latest_generation) < config.generations
+    ):
         require_java_toolchain()
     if latest_generation is None:
         if not has_startup_checkpoint(run_dir, manifest=manifest):
@@ -279,11 +284,15 @@ def _resume_search_impl(
     # created before strategy_archive.json existed.  Older candidates retain
     # the explicit ``unknown`` fallback and are not inferred from prompt text.
     update_strategy_archive(run_dir, population)
-    if completed_generation >= config.generations:
-        if manifest.get("status") != "complete":
-            return finish_search(config, run_dir, population, completed_generation, mock=mock)
+    if manifest.get("status") == "complete":
         best = best_candidate(population)
-        return SearchResult(run_dir, population, best, completed_generation)
+        return SearchResult(run_dir, population, best, completed_generation, manifest.get("stop_reason"))
+    snapshot_path = run_dir / "generations" / f"generation_{completed_generation:04d}.json"
+    checkpoint = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    stagnation = int(checkpoint.get("stagnation_count", 0))
+    stop_reason = stagnation_stop_reason(config, stagnation)
+    if stop_reason is not None or completed_generation >= config.generations:
+        return finish_search(config, run_dir, population, completed_generation, mock=mock, stop_reason=stop_reason)
 
     candidates_dir = run_dir / "candidates"
     generated_agents_dir = run_dir / "generated_agents"
@@ -297,9 +306,6 @@ def _resume_search_impl(
         candidates_dir=candidates_dir,
         controller_state=load_aos_state(run_dir),
     )
-    snapshot_path = run_dir / "generations" / f"generation_{completed_generation:04d}.json"
-    checkpoint = json.loads(snapshot_path.read_text(encoding="utf-8"))
-    stagnation = int(checkpoint.get("stagnation_count", 0))
     error_memory = load_error_memory(run_dir)
     self_play_opponent_snapshot = (
         load_self_play_snapshot(
@@ -319,6 +325,7 @@ def _resume_search_impl(
         population=population,
         completed_generation=completed_generation,
         stagnation_count=stagnation,
+        stagnation_best_game_performance=checkpoint.get("stagnation_best_game_performance"),
         error_memory=error_memory,
         self_play_opponent_snapshot=self_play_opponent_snapshot,
         mock=mock,
