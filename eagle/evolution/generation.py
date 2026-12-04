@@ -12,6 +12,7 @@ from eagle.candidate import Candidate, has_completed_evaluation
 from eagle.config import ExperimentConfig
 from eagle.evaluation.pipeline import evaluate_population
 from eagle.evaluation.determinism import derive_seed
+from eagle.evolution.checkpoints import CandidateCheckpoints
 from eagle.evolution.offspring import (
     OffspringPlan,
     apply_offspring_mutation,
@@ -26,10 +27,12 @@ from eagle.evolution.parent_refresh import (
     write_self_play_parent_refresh_sidecar,
 )
 from eagle.evolution.weakest_matchup_repair import OPERATION as WMR_OPERATION, propose_matchup_repair
+from eagle.framework_versions import config_for_population
 from eagle.generation.backend import ExistingJavaPhenotypeBackend
 from eagle.operators.adaptive import ReflectionOperatorController
 from eagle.operators.selection import (
-    population_signature, select_next_generation, self_play_performance_seat_count,
+    best_game_performance, maxsolve_performance_seat, population_signature, select_next_generation,
+    self_play_performance_seat_count,
 )
 from eagle.operators.strategy import cleanup_retired_match_traces
 from eagle.run_artifacts import atomic_json, record_error_memory, record_generation
@@ -62,6 +65,13 @@ class GenerationStepResult:
     aos_record: dict[str, Any]
     stop_reason: str | None
     config: ExperimentConfig | None = None
+    stagnation_best_game_performance: float | None = None
+
+
+def stagnation_stop_reason(config: ExperimentConfig, stagnation_count: int) -> str | None:
+    if 0 < config.stagnation_generations <= stagnation_count:
+        return f"stagnation_{config.stagnation_generations}_generations"
+    return None
 
 
 def run_generation_step(
@@ -85,6 +95,7 @@ def run_generation_step(
     generation_client: Any,
     mutations: Any,
     operator_controller: ReflectionOperatorController,
+    stagnation_best_game_performance: float | None = None,
 ) -> GenerationStepResult:
     """Run one generation for both new searches and resumed searches.
 
@@ -94,6 +105,7 @@ def run_generation_step(
     """
 
     generation_span = Stopwatch.start()
+    checkpoints = CandidateCheckpoints.for_generation(config, run_dir, generation, mock=mock)
     source_parents = list(population)
     parent_replicas: list[Candidate] = []
     snapshot_refreshed = is_self_play_refresh(config, generation)
@@ -119,10 +131,27 @@ def run_generation_step(
         and generation > 1
         and config.framework_evolution_mode in {"reflection", "option_reflection"}
     ):
-        config, framework_replicas = reflect_population_framework(
-            population=source_parents, config=config, run_dir=run_dir,
-            generation=generation, client=shared_client, mock=mock,
-        )
+        def reflect() -> list[Candidate]:
+            _, replicas = reflect_population_framework(
+                population=source_parents, config=config, run_dir=run_dir,
+                generation=generation, client=shared_client, mock=mock,
+            )
+            return replicas or []
+
+        if checkpoints is None:
+            config, framework_replicas = reflect_population_framework(
+                population=source_parents, config=config, run_dir=run_dir,
+                generation=generation, client=shared_client, mock=mock,
+            )
+        else:
+            framework_replicas = checkpoints.stage(
+                "framework-reflection", source_parents, reflect,
+                log_stages=("framework_reflection", "framework_option_selection",
+                            "framework_coach_migration", "framework_strategy_revision",
+                            "framework_option_strategy_revision"),
+            ) or None
+            if framework_replicas is not None:
+                config = config_for_population(config, run_dir, framework_replicas)
     if snapshot_refreshed or context_migration_required:
         parent_replicas = framework_replicas or build_self_play_fitness_refresh_replicas(
             source_parents,
@@ -142,6 +171,7 @@ def run_generation_step(
             run_timing_path=run_dir / "timing.jsonl",
             run_id=run_id,
             opponent_candidates=self_play_opponent_snapshot,
+            checkpoints=checkpoints,
         )
 
     parents_for_generation = parent_replicas or population
@@ -154,6 +184,7 @@ def run_generation_step(
         operator_controller=operator_controller,
         artifact_root=candidates_dir,
         error_memory=error_memory,
+        checkpoints=checkpoints,
     )
     pending_plans: dict[int, OffspringPlan] = {}
 
@@ -189,6 +220,7 @@ def run_generation_step(
         run_timing_path=run_dir / "timing.jsonl",
         run_id=run_id,
         opponent_candidates=self_play_opponent_snapshot,
+        checkpoints=checkpoints,
     )
     evaluated_offspring, rewards = operator_controller.collect_rewards(
         parents_for_generation,
@@ -224,6 +256,7 @@ def run_generation_step(
             run_timing_path=run_dir / "timing.jsonl",
             run_id=run_id,
             opponent_candidates=self_play_opponent_snapshot,
+            checkpoints=checkpoints,
         )
 
     selection_candidates = [*parent_replicas, *evaluated_offspring]
@@ -238,40 +271,54 @@ def run_generation_step(
         population_size=config.population_size,
         rng=random.Random(derive_seed(config.random_seed, "evolution", generation, "survivors")),
         selection_mode=config.algorithm,
+        self_play_survivor_policy=config.self_play_survivor_policy,
     )
     repair = None
     interval = config.framework_weakest_matchup_repair_interval
     if interval and generation > 0 and generation % interval == 0:
         assert self_play_opponent_snapshot is not None
         artifact_dir = run_dir / "generations" / f"generation_{generation:04d}_{WMR_OPERATION}"
-        proposal = propose_matchup_repair(
-            population=next_population, snapshot=self_play_opponent_snapshot, config=config,
-            generation=generation, run_dir=run_dir, artifact_dir=artifact_dir,
-            client=shared_client, mock=mock,
+        def propose() -> list[Candidate]:
+            proposal = propose_matchup_repair(
+                population=next_population, snapshot=self_play_opponent_snapshot, config=config,
+                generation=generation, run_dir=run_dir, artifact_dir=artifact_dir,
+                client=shared_client, mock=mock,
+            )
+            return [proposal] if proposal is not None else []
+
+        proposals = propose() if checkpoints is None else checkpoints.stage(
+            "matchup-repair", next_population, propose, keep=[artifact_dir.relative_to(run_dir).as_posix()],
         )
-        seat = self_play_performance_seat_count(len(next_population)) - 1
-        incumbent = next_population[seat]
+        seat = (
+            maxsolve_performance_seat(next_population)
+            if config.self_play_survivor_policy == "maxsolve"
+            else self_play_performance_seat_count(len(next_population)) - 1
+        )
+        incumbent = next_population[seat] if seat is not None else None
         status = "proposal_failed"
-        if proposal is not None:
+        if proposals:
             [repair] = evaluate_population(
-                [proposal], generation=generation, config=config, backend=generation_backend,
+                proposals, generation=generation, config=config, backend=generation_backend,
                 generated_agents_dir=generated_agents_dir, classes_dir=classes_dir,
                 candidates_dir=candidates_dir, mock=mock, llm_client=generation_client,
                 run_timing_path=run_dir / "timing.jsonl", run_id=run_id,
                 opponent_candidates=self_play_opponent_snapshot,
+                checkpoints=checkpoints,
             )
             selection_candidates.append(repair)
             status = "evaluation_failed"
             if has_completed_evaluation(repair):
                 assert_shared_self_play_context([*next_population, repair])
-                next_population[seat] = repair
-                status = "replaced"
+                status = "coverage_protected"
+                if seat is not None:
+                    next_population[seat] = repair
+                    status = "replaced"
         atomic_json(artifact_dir / "result.json", {
             "generation": generation, "status": status,
             "candidate_id": repair.id if repair is not None else None,
             "game_performance_seat_index": seat,
-            "incumbent_id": incumbent.id,
-            "replaced_candidate_id": incumbent.id if status == "replaced" else None,
+            "incumbent_id": incumbent.id if incumbent is not None else None,
+            "replaced_candidate_id": incumbent.id if incumbent is not None and status == "replaced" else None,
             "failure_stage": repair.failure_stage if repair is not None else None,
             "failure_reason": repair.failure_reason if repair is not None else None,
         })
@@ -282,11 +329,16 @@ def run_generation_step(
         next_population,
         selection_mode=config.algorithm,
     )
-    stagnation = (
-        stagnation_count + 1
-        if next_signature == population_state_signature
-        else 0
-    )
+    if config.stagnation_mode == "best_game_performance":
+        baseline = stagnation_best_game_performance
+        if baseline is None or snapshot_refreshed or context_migration_required:
+            # Use the reevaluated parents when the opponent snapshot is refreshed.
+            baseline = best_game_performance(parents_for_generation)
+        current_best = best_game_performance(next_population)
+        stagnation = 0 if current_best > baseline else stagnation_count + 1
+        stagnation_best_game_performance = max(baseline, current_best)
+    else:
+        stagnation = stagnation_count + 1 if next_signature == population_state_signature else 0
     diversity = generation_diversity_metrics(
         next_population,
         previous_archive_niches=archive_before,
@@ -325,6 +377,7 @@ def run_generation_step(
         diversity=diversity,
         aos=aos_record,
         stagnation_count=stagnation,
+        stagnation_best_game_performance=stagnation_best_game_performance,
     )
     cleanup_retired_match_traces(
         candidates_dir,
@@ -332,9 +385,7 @@ def run_generation_step(
         surviving_candidate_ids={candidate.id for candidate in next_population},
     )
     print(diversity_console_summary(generation, diversity), flush=True)
-    stop_reason = None
-    if config.stagnation_generations > 0 and stagnation >= config.stagnation_generations:
-        stop_reason = f"stagnation_{config.stagnation_generations}_generations"
+    stop_reason = stagnation_stop_reason(config, stagnation)
     return GenerationStepResult(
         population=next_population,
         self_play_opponent_snapshot=self_play_opponent_snapshot,
@@ -345,4 +396,5 @@ def run_generation_step(
         aos_record=aos_record,
         stop_reason=stop_reason,
         config=config,
+        stagnation_best_game_performance=stagnation_best_game_performance,
     )

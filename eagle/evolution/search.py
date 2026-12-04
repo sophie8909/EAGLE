@@ -16,11 +16,12 @@ from typing import Callable
 
 from eagle.artifacts import write_run_config
 from eagle.candidate import has_completed_evaluation
-from eagle.config import ExperimentConfig
+from eagle.config import ExperimentConfig, LITE_FAST_COMPARISON_NAMES, WMR_LITE_COMPARISON_NAMES
 from eagle.evaluation.compiler import require_java_toolchain
 from eagle.evaluation.opponents import preflight_evaluation_opponents
 from eagle.evaluation.pipeline import evaluate_population
 from eagle.evaluation.round_states import require_buffered_round_states
+from eagle.evolution.checkpoints import CandidateCheckpoints
 from eagle.evolution.loop import SearchResult, continue_search
 from eagle.evolution.runtime import build_search_runtime
 from eagle.generation.backend import InitialJavaSeedBackend
@@ -53,6 +54,8 @@ _WSL = sys.platform == "linux" and "microsoft" in platform.release().lower()
 
 def _result_version_folder(config: ExperimentConfig) -> str:
     """Return the comparison dimensions used in a GUI-facing result folder."""
+    if config.experiment_name in WMR_LITE_COMPARISON_NAMES | LITE_FAST_COMPARISON_NAMES:
+        return config.experiment_name
     population = int(config.population_size)
     if config.framework_gpt_initial_candidates and config.framework_qwen_initial_candidates:
         initialization = f"{config.framework_gpt_initial_candidates}_gpt_{config.framework_qwen_initial_candidates}_qwen_initial"
@@ -73,11 +76,12 @@ def _result_version_folder(config: ExperimentConfig) -> str:
         if config.evaluation_mode == "self_play"
         else "opponent_wise_lexicase_per_generation"
     )
+    if config.self_play_survivor_policy == "maxsolve":
+        selection = "maxsolve_opponent_coverage_per_generation"
     if config.framework_weakest_matchup_repair_interval:
-        reflection = (
-            f"weakest_matchup_repair_every_{config.framework_weakest_matchup_repair_interval}_generations"
-        )
-    elif config.framework_evolution_mode == "local" and config.framework_qwen_initial_candidates:
+        variant = "_lite" if config.framework_weakest_matchup_repair_variant == "lite" else ""
+        reflection = f"weakest_matchup_repair{variant}_every_{config.framework_weakest_matchup_repair_interval}_generations"
+    elif config.java_materialization_mode == "framework_slots" and config.framework_evolution_mode == "local":
         reflection = "no_reflection"
     elif config.framework_evolution_mode == "option_reflection":
         reflection = "option_reflection_every_5_generations"
@@ -140,7 +144,9 @@ def run_search(
                 print(f"WARNING: could not retain run config: {config_error}", file=sys.stderr)
             raise
         write_run_config(run_dir, config, mock=mock)
-        initialize_run_manifest(run_dir, config=config)
+        initialize_run_manifest(
+            run_dir, config=config, candidate_checkpoint_ready=config.checkpoints_candidates(0, mock=mock),
+        )
         if on_run_created is not None:
             on_run_created(run_dir)
 
@@ -162,7 +168,7 @@ def run_generation_zero(
     run_dir: Path,
     mock: bool = False,
 ) -> SearchResult:
-    """Initialize generation zero in a fresh or frozen-framework run."""
+    """Initialize generation zero in a fresh or resumable startup run."""
 
     active_run_id = run_dir.name
     candidates_dir = run_dir / "candidates"
@@ -188,6 +194,7 @@ def run_generation_zero(
     # Initialization is followed by the same evaluation boundary used for
     # every later offspring generation.
     generation_span = Stopwatch.start()
+    checkpoints = CandidateCheckpoints.for_generation(config, run_dir, 0, mock=mock)
     print("Generation 0: initializing population", flush=True)
     population = initialize_population(
         config,
@@ -195,6 +202,7 @@ def run_generation_zero(
         qwen_policy_backend=runtime.initial_qwen_backend,
         candidates_dir=candidates_dir,
         timing_logger=runtime.llm_logger,
+        checkpoints=checkpoints,
     )
     if (
         config.java_materialization_mode == "framework_slots"
@@ -207,9 +215,16 @@ def run_generation_zero(
             "Generation 0: selecting initial framework genomes from strategy descriptions",
             flush=True,
         )
-        population = initialize_framework_strategies(
-            population=population, config=config, run_dir=run_dir,
-            client=runtime.client, mock=mock,
+        def select_framework_strategies():
+            return initialize_framework_strategies(
+                population=population, config=config, run_dir=run_dir,
+                client=runtime.client, mock=mock,
+            )
+
+        population = select_framework_strategies() if checkpoints is None else checkpoints.stage(
+            "framework-strategies", population, select_framework_strategies,
+            keep=["initialization/framework_strategy", "initialization/framework_initial_strategy"],
+            log_stages=("framework_initial_strategy", "framework_coach_migration"),
         )
     # Generation zero enters the same evaluation boundary as every offspring,
     # so objective and failure records have one shape.
@@ -231,6 +246,7 @@ def run_generation_zero(
         llm_client=(runtime.client if generation_zero_fixed_java else runtime.generation_client),
         run_timing_path=run_dir / "timing.jsonl",
         run_id=active_run_id,
+        checkpoints=checkpoints,
     )
     archive_before = archive_niches(run_dir)
     update_strategy_archive(run_dir, evaluated_population)

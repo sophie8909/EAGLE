@@ -100,7 +100,7 @@ def supervise_gui(root: Path, port: int, runs_roots: list[Path], open_browser: C
             instance = _wait_for_service(port, process, log)
         token = _validate_instance(instance, root, runs_roots, port)
         url = f"http://127.0.0.1:{port}"
-        print(f"EAGLE GUI: {url}\nClosing a window leaves the experiment running. Ctrl+C stops the experiment and GUI.", flush=True)
+        print(f"EAGLE GUI: {url}\nClosing a window leaves the queue running. Ctrl+C pauses the queue and stops the GUI.", flush=True)
         if open_browser is not None:
             open_browser(url)
         while (instance := _request(port, INSTANCE_PATH)) is not None and instance.get("token") == token:
@@ -112,7 +112,7 @@ def supervise_gui(root: Path, port: int, runs_roots: list[Path], open_browser: C
                 token = _validate_instance(_wait_for_service(port, process, log), root, runs_roots, port)
             if token is not None:
                 _request(port, SHUTDOWN_PATH, token=token)
-                print("Stopping the experiment and GUI.", flush=True)
+                print("Pausing the queue and stopping the GUI.", flush=True)
                 if process is not None:
                     process.wait(timeout=35)
             return 0

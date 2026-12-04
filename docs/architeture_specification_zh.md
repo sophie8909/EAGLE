@@ -1,12 +1,32 @@
 # EAGLE 架構說明（中文摘要）
 
-## 1122-WMR 最弱對局補強（2026-11-23）
+## WMR 最弱對局補強（2026-11-23）
 
 沿用 1122 的 1 GPT + 9 Qwen 初始化與本機 EA。第 5、10、15⋯代在 20 取 10
 後，彙總這 10 個個體對各對手的勝場與局數，並用實驗種子從並列最低者抽出
 一個對手。Qwen 依該對手的對局證據反思，輸出一份策略描述與完整 slot 選擇。
 新個體完成同一對手快照的評估後，替換 8 個 Game Performance 席位中分數最低
 的一個，保留兩個多樣性席位。提案或評估失敗時保留原有 10 個個體。
+
+### WMR-Lite（2026-11-30）
+
+`framework.weakest_matchup_repair_variant: lite` 啟用精簡版。Qwen 收到目標對手的
+自然語言策略描述，以及 10 個留存個體各自的完整 slot 值和對該目標的平均對局分數。
+表格共用同一列 slot 欄名。合法 slot 值透過結構化輸出限制，對手選擇與替換規則沿用 WMR。
+[實驗設定](../configs/experiments/1122_wmr_lite_1gpt_9qwen_50x10_seed8_12.yaml)
+
+原版兩個配置都以本地 EA 產生一般子代，每五代由 Qwen 反思並提出補強個體。
+`wmr-lite-dc` 保留原本的高分席與兩個多樣性席位。`wmr-lite-maxsolve`
+用同一代完整的對局結果找出可贏的對手，優先保留能補覆蓋且總共打贏最多對手
+的個體。全覆蓋後依整體 Game Performance 補滿。WMR-Lite 可以替換最後一個
+分數補位的個體。覆蓋占滿全席時，保留已選族群並記錄提案的評估結果。
+
+### lite-fast（2026-12-04）
+
+`lite-fast-dc` 與 `lite-fast-maxsolve` 從 G1 起每代反思。補強評估後，以留存族群的
+最高 Game Performance 判斷改善。只有嚴格提高才將停滯計數歸零，連續五代未提高
+就保存當代並終止演化。更換對手時以重評父代建立新基準，停滯計數延續。
+[交錯批次](../configs/experiments/lite-fast-interleaved/README.md)逐一完成 seed 8–12 的兩個版本。
 
 ## 初始十個個體由 GPT 選擇（2026-11-05）
 
@@ -619,6 +639,11 @@ opponents 保留每個 seed 與 pooled 的 W/D/L、勝率及平均分數。GUI �
 
 ## 執行入口
 
+GUI 可事先加入多份設定及批次，依佇列順序執行。等待中的項目可移動。
+暫停後按「繼續」會接回原批次，再依序執行其餘項目。預設
+`resume_checkpoint_mode: auto` 在可能呼叫 LLM 的世代逐個體保存續跑點，
+純 EA 則每代保存。也可在 GUI 選擇固定的 `candidate` 或 `generation`。
+
 ```bash
 ./experiment.sh CONFIG_FOLDER_OR_YAML [--mock] [--skip-final-test]
 ./experiment.sh --resume RUN_DIR_OR_CONFIG_FOLDER [--mock] [--skip-final-test]
@@ -650,7 +675,7 @@ python -m eagle.fixed_evaluation --run-dir runs/<run> --generations 20 30 40 50 
 這不會建立六次 evolutionary run；treatment 1 只對 Gen 0 使用
 `--generations 0`。
 
-預設世代為 0、5、10、15、20；未指定 seed 時讀取 run config。run 必須完成，每個指定 snapshot 都必須存在，不會替換世代。預設每代從 runnable survivors 選擇 generation-local、有限且最高的 Game Performance；`--all-candidates` 則評估該代所有 runnable 個體，並以個別 candidate 子目錄保存證據。所有代表或個體共用凍結 protocol 與同一 seed stream，各自重新編譯並通過 Integration。一般 final test 和跨代評估都依 `evaluation.final_test_games_per_side` 決定每個「地圖 × 對手」組合的單側場次。預設 P0、P1 各 10 場，每個個體 600 場。1114 baseline 設定 P0、P1 各 5 場，每個個體 300 場。不呼叫 LLM，也不修改 search artifacts。protocol、逐代證據、彙總與部分進度寫入獨立 `fixed_evaluation/`。指定的 output directory 必須是新建或空目錄；重跑請使用另一個目錄以保留舊證據。彙總檔名為 `fixed_evaluation_summary.json`、`fixed_evaluation_results.csv`、`fixed_evaluation_results.md`。`mean_match_score` 是 benchmark 的未加權平均，與 canonical search fitness 分開；矩陣不完整或含錯誤時 aggregate score 和 win rate 為 null，命令以非零狀態結束。
+預設世代為 0、5、10、15、20；未指定 seed 時讀取 run config。run 必須完成，每個指定 snapshot 都必須存在，不會替換世代。預設每代從 runnable survivors 選擇 generation-local、有限且最高的 Game Performance；`--all-candidates` 則評估該代所有 runnable 個體，並以個別 candidate 子目錄保存證據。所有代表或個體共用凍結 protocol 與同一 seed stream，各自重新編譯並通過 Integration。一般 final test 和跨代評估都依 `evaluation.final_test_games_per_side` 決定每個「地圖 × 對手」組合的單側場次。新實驗預設 P0、P1 各 5 場，每個個體 300 場。不呼叫 LLM，也不修改 search artifacts。protocol、逐代證據、彙總與部分進度寫入獨立 `fixed_evaluation/`。指定的 output directory 必須是新建或空目錄；重跑請使用另一個目錄以保留舊證據。彙總檔名為 `fixed_evaluation_summary.json`、`fixed_evaluation_results.csv`、`fixed_evaluation_results.md`。`mean_match_score` 是 benchmark 的未加權平均，與 canonical search fitness 分開；矩陣不完整或含錯誤時 aggregate score 和 win rate 為 null，命令以非零狀態結束。
 
 實驗主機也提供常駐、唯讀的本地監控入口；它會自動發現 `runs/` 下現在與之後
 由 `experiment` 建立的 canonical run：

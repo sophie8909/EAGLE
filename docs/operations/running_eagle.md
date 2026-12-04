@@ -116,14 +116,18 @@ See [Experiment Analysis](experiment_analysis.md) for archive registration and G
 2. Validate, save, or save as a new config path. Validation uses the existing
    `ExperimentConfig` rules; local model files and GPU availability are checked
    by experiment-owned startup, and opponent dependencies by experiment startup.
-3. Choose whether to connect only to an already running local endpoint, then
-   start the current editor contents. By default the experiment starts and
-   cleans up its configured local primary; remote, generation and additional
-   endpoints remain externally managed. The GUI writes an independent input
-   snapshot and log under `logs/gui/<id>/`, then invokes the experiment CLI.
-   Further editor changes cannot alter the active experiment. Mock and
-   skip-final-test controls use existing CLI flags. One experiment job and
-   one observation job may run concurrently.
+3. Set the launch options and click **加入目前設定** for each experiment variant.
+   Each editor entry saves its YAML and launch flags under `logs/gui/<id>/`. Move
+   waiting entries up or down, then click **啟動佇列**. The GUI service starts the
+   next entry after the current batch finishes. **暫停佇列** interrupts the
+   current batch and holds the list. **繼續** uses that entry's existing run
+   index, resumes incomplete runs, and starts any remaining seeds before
+   advancing to the next entry. A failed experiment also holds the list.
+   Use **加入既有 Run 或批次** to bring an earlier job into the queue.
+   The experiment starts and cleans up its configured local primary by
+   default. Connect-only uses an already running server. Remote, generation,
+   and additional endpoints remain externally managed. Experiment execution
+   and match observation can run concurrently.
    The GUI refreshes the live output every second independently of the saved
    Run list. The progress row shows the active seed and generation, including
    separate labels for initialization, final test, and cross-generation evaluation.
@@ -143,11 +147,18 @@ Stop requests from the WSL GUI use SIGTERM. Stopping an experiment cleans up
 its owned local server; connect-only endpoints are left alone. The GUI service
 runs independently of its launcher terminal. Closing the browser or launcher
 window leaves the experiment running.
-Launch the GUI again on the same port to see the existing job. Press Ctrl+C in
-the launcher terminal to stop the experiment and shut down the GUI service.
-The selected Run can resume with its own
-saved config through existing compatibility checks. Historical runtime config
-fields do not prevent observation; they can still prevent resume.
+Launch the GUI again on the same port to see the running queue. Ctrl+C in the
+launcher terminal pauses the queue and shuts down the GUI service. Reopen the
+same port and press **繼續** to recover the batch.
+
+The **續跑存檔間隔** field maps to `resume_checkpoint_mode`. The default
+`auto` saves candidate checkpoints in generations with configured LLM work
+and uses the generation checkpoint for pure EA. For example, GPT-only
+initialization saves by candidate in generation zero, then by generation
+during local evolution. Select `candidate` or `generation` to explicitly
+choose a frequency. Candidate recovery reuses saved evaluations and performs
+unfinished work. Generation recovery restarts an interrupted generation.
+Both modes retain the standard experiment evidence.
 
 GUI and command-line experiments use the same MicroRTS runtime checks. Compact
 evaluations require the buffered Java writer used by the 1114 WSL run. Rebuild
@@ -602,10 +613,9 @@ individual in each checkpoint. `--skip-final-test` skips both the ordinary and
 cross-generation final tests.
 
 Both benchmarks use `evaluation.final_test_games_per_side` for each map and
-opponent. It defaults to 10 games on each side. The 1114 baseline and seed 8
-rerun configs set it to 5, for 300 matches per candidate. Evaluating an older
-run with the new setting requires `--config` and a fresh `--output-dir` to
-preserve the earlier results.
+opponent. New runs default to 5 games on each side, for 300 matches per candidate
+with the standard ten opponents and three maps. An existing run's resolved
+configuration can specify a different per-side count.
 
 For the 1030 slot ablation, treatments 2 and 3 use one combined evaluation:
 

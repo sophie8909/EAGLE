@@ -599,11 +599,39 @@ at the start of those generations.
    their occupants. Exhausted proposal attempts or a failed evaluation retain
    the original ten. The committed generation contains the resulting ten.
 
+With the MaxSolve survivor policy, the proposal can take the last seat filled
+by Game Performance. Coverage selections stay in the generation. If every
+seat was selected for coverage, the evaluated proposal is recorded with
+`coverage_protected` and the selected population is committed.
+
 Local reproduction continues through the ordinary EA operators in every
 generation. The WMR candidate has its own identity and lists the survivors in
 its evidence metadata. WMR does not assign inherited slot provenance. The
 [artifact schema](../artifacts/artifact_schema.md#weakest-matchup-repair) defines
 the audit record.
+
+### WMR-Lite
+
+Set `framework.weakest_matchup_repair_variant: lite` with a positive repair
+interval to use the compact prompt. The [WMR-Lite experiment](../../configs/experiments/1122_wmr_lite_1gpt_9qwen_50x10_seed8_12.yaml)
+pairs it with the original WMR setup. The prompt presents the target's
+natural-language strategy and a table with each survivor's mean match score
+against that target and its complete slot values. The table lists slot IDs once
+in bundle order. Built-in opponents use short authored descriptions. Evolved
+opponents use their recorded strategy description, falling back to the
+descriptions of their selected categorical choices when needed.
+
+Target selection, proposal validation, evaluation, and replacement follow the
+WMR procedure above. The backend receives the legal response schema as structured
+output metadata. Each Lite retry uses the same compact prompt with its own
+sampling seed. The run manifest records the variant for resume and comparison.
+
+The [lite-fast comparison](../../configs/experiments/lite-fast-interleaved/README.md)
+uses interval `1` in both its DC and MaxSolve configs,
+so they run WMR-Lite after survivor selection in every evolutionary generation.
+After the repair, [convergence termination](evolutionary_flow.md#convergence-termination)
+stops the search after five consecutive generations without a higher best
+Game Performance.
 
 ## Downstream semantics
 

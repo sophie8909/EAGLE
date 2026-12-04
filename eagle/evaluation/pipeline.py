@@ -12,6 +12,7 @@ import subprocess
 from threading import Event, Semaphore, Thread
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from eagle.artifacts import write_candidate_artifacts, write_candidate_inputs
 from eagle.candidate import Candidate, compact_candidate_metadata
@@ -53,6 +54,9 @@ from .records import (
     EvaluationOpponent,
 )
 
+if TYPE_CHECKING:
+    from eagle.evolution.checkpoints import CandidateCheckpoints
+
 
 def evaluate_population(
     population: Iterable[Candidate],
@@ -70,6 +74,7 @@ def evaluate_population(
     opponent_candidates: list[PoolMember] | None = None,
     population_size: int | None = None,
     candidate_transform: Callable[[int, Candidate], Candidate] | None = None,
+    checkpoints: CandidateCheckpoints | None = None,
 ) -> list[Candidate]:
     if population_size is None:
         if not isinstance(population, Sized):
@@ -107,8 +112,16 @@ def evaluate_population(
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             semantic_dataset_error = f"{type(exc).__name__}: {exc}"
 
-    def prepare(item: tuple[int, Candidate]) -> tuple[Candidate, BoundedGenerationResult]:
+    checkpoint_inputs: dict[int, Candidate] = {}
+
+    def prepare(item: tuple[int, Candidate]) -> tuple[Candidate, BoundedGenerationResult | None]:
         index, candidate = item
+        if checkpoints is not None and not requires_prepared_opponents:
+            cached = checkpoints.load_evaluation(candidate)
+            if cached is not None:
+                evaluated[index] = cached
+                return cached, None
+            checkpoint_inputs[index] = candidate
         if candidate_transform is not None:
             candidate = candidate_transform(index, candidate)
         print(
@@ -158,8 +171,12 @@ def evaluate_population(
     def evaluate_prepared(
         index: int,
         candidate: Candidate,
-        bounded_generation: BoundedGenerationResult,
+        bounded_generation: BoundedGenerationResult | None,
     ) -> None:
+        if bounded_generation is None:
+            print(f"[gen {generation} cand {index + 1}/{population_size}] "
+                  f"{candidate.id} status=checkpoint_restored", flush=True)
+            return
         evaluation = evaluate_candidate(
             candidate,
             config=config,
@@ -185,6 +202,8 @@ def evaluate_population(
                 matches=evaluation.match_results,
             )
         write_candidate_artifacts(candidates_dir, evaluation)
+        if checkpoints is not None and index in checkpoint_inputs:
+            checkpoints.save_evaluation(checkpoint_inputs.pop(index), evaluation.candidate)
         evaluated[index] = evaluation.candidate
         print_progress(
             generation=generation,
@@ -246,15 +265,15 @@ def _stream_prepared_candidates(
     population_size: int,
     prepare: Callable[
         [tuple[int, Candidate]],
-        tuple[Candidate, BoundedGenerationResult],
+        tuple[Candidate, BoundedGenerationResult | None],
     ],
-) -> Iterable[tuple[int, Candidate, BoundedGenerationResult]]:
+) -> Iterable[tuple[int, Candidate, BoundedGenerationResult | None]]:
     """Prepare two candidates ahead while yielding completed work immediately."""
 
     completed: Queue[tuple[str, int, object]] = Queue(maxsize=LLM_WORKERS)
     available_slots = Semaphore(LLM_WORKERS)
     stop = Event()
-    futures: list[Future[tuple[Candidate, BoundedGenerationResult]]] = []
+    futures: list[Future[tuple[Candidate, BoundedGenerationResult | None]]] = []
     executor = ThreadPoolExecutor(max_workers=LLM_WORKERS, thread_name_prefix="eagle-llm")
 
     def publish(message: tuple[str, int, object]) -> None:
@@ -265,7 +284,7 @@ def _stream_prepared_candidates(
             except Full:
                 continue
 
-    def run(index: int, candidate: Candidate) -> tuple[Candidate, BoundedGenerationResult]:
+    def run(index: int, candidate: Candidate) -> tuple[Candidate, BoundedGenerationResult | None]:
         with llm_worker_slot(index):
             return prepare((index, candidate))
 

@@ -63,7 +63,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "seed": 8,
         "run_id": "20261123_195252_410565",
         "status": "complete",
@@ -80,7 +80,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "seed": 9,
         "run_id": "20261124_183953_844446",
         "status": "complete",
@@ -97,7 +97,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "seed": 10,
         "run_id": "20261125_204253_926458",
         "status": "complete",
@@ -114,7 +114,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "seed": 11,
         "run_id": "20261130_131128_988206",
         "status": "complete",
@@ -131,7 +131,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "seed": 12,
         "run_id": "20261201_133816_451624",
         "status": "complete",
@@ -150,7 +150,7 @@
       {
         "experiment": "1122-wmr",
         "treatment": "weakest_matchup_repair",
-        "label": "1122-WMR",
+        "label": "WMR",
         "expected_seeds": [
           8,
           9,
@@ -164,14 +164,14 @@
           "chart_name": "1 GPT + 9 Qwen init · WMR",
           "id": "1_gpt_9_qwen_initial__game_performance_plus_diversity_per_generation__weakest_matchup_repair__yes__weakest_mat-ddbb54492b13",
           "initialization_group": "1 GPT + 9 Qwen",
-          "evolution": "Weakest Matchup Repair",
+          "evolution": "本地 EA + WMR（每 5 代 LLM 反思）",
           "local_llm_evolution": "yes",
           "framework": "f674a580f0db088bd3436232d2dd36d071a231c9886f480a7aaed25669203e2b",
           "initialization": "G0 由 1 GPT + 9 Qwen 選 genome",
           "parent_selection": "每個 offspring：最高 Game Performance tier + nearest semantic mate",
           "survivor_selection": "每代：Game Performance elites + 2 max-min diversity seats",
           "opponent_refresh": "每 5 代更新",
-          "strategy_reflection": "每 5 代留存後：Weakest Matchup Repair",
+          "strategy_reflection": "每 5 代留存後由 Qwen 反思最弱對局並提出補強個體",
           "prompt_reflection": "未啟用",
           "code_reflection": "未啟用"
         }
@@ -566,5 +566,5 @@
   "filters": {
     "include_all_seeds": true
   },
-  "display_name": "1122-WMR"
+  "display_name": "WMR"
 }

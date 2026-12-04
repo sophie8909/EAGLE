@@ -23,7 +23,9 @@ certified by mock/unit checks.
 `test_weakest_matchup_repair` covers baseline config equivalence, matchup
 aggregation and seeded ties, frozen-bundle response validation and attempt
 artifacts, the G5 replacement restricted to the lowest Game Performance seat,
-and checkpoint/resume with both diversity seats intact.
+and checkpoint/resume with both diversity seats intact. The lite-fast
+comparison checks cover repair in every positive generation, convergence after
+five non-improving generations, and restoration of the counter and score on resume.
 
 ## Frozen-framework option reflection (2026-10-28)
 
@@ -72,6 +74,10 @@ calls before failure without random/default production fallback; mock sampled
 initial genomes with authored descriptions and zero external calls.
 
 ## Self-play mating and survivor diversity
+
+`test_single_objective_selection` checks MaxSolve's total-breadth ordering,
+per-opponent tie-break, wins-over-losses threshold, score-filled fallback,
+and protection when no score-filled seat is available for WMR.
 
 `tests/test_single_objective_selection.py` verifies that a mate outside the
 top fitness tier is eligible and that the two diversity seats ignore fitness
@@ -147,6 +153,11 @@ Platform checks cover POSIX session/stop behavior, Windows owned console group
 creation and Ctrl+Break dispatch, UTF-8 child logs, and portable map paths.
 The launcher reattaches to the same loopback service after closure. Its Ctrl+C
 requests authenticated service shutdown, and shutdown refuses new jobs.
+Queue tests cover ordering, dispatch without a browser status request,
+persistent pause and failure states, and reuse of the same batch index and flags.
+Checkpoint tests verify automatic frequency selection and that an interruption
+in generation zero or offspring evaluation reuses the saved individual while
+recovering the same committed population as an uninterrupted run.
 `tests/test_interrupts.py` checks handler restoration and, from a Windows
 console, waking a blocked child and completing cleanup. Native process tests
 in `tests/test_runtime_windows.py` verify command quoting, creation-time
@@ -213,7 +224,7 @@ limit. It verifies compilation, Integration, and persisted match results.
 | Compilation | attempt-isolated output; each validated source compiled at most once; first success promoted without recompilation; warning flags; diagnostic parsing/deduplication |
 | Integration | all seven ordered load/type/two-constructor/reset/clone/getAction/PlayerAction checks; two populated real 8×8 maps, independent one-argument instances/states for both sides, action integrity plus safe issuance/cycle; `passed`/`failed`/`blocked`; no match execution or decoder retry |
 | Matches | one promoted source/class tree; complete configured matrix with resolved per-map tick caps in normal, AOS head-to-head, and final-test execution; a real distinct WorkerRush; pinned AllInBot original JAR/class plus separately compiled reflection adapter; a contained upstream fault remains `ok` but is a machine-readable neutral draw, never a candidate win/failure; population-summed generation counts; distinct directories and round indices; both sides; no fake match-seed property; no regeneration after Integration starts |
-| Fixed cross-generation evaluation | completed-run and exact-snapshot requirements; default/explicit generations and config-derived seed; highest finite generation-local Game Performance among runnable survivors with deterministic ID ties; no summary-best or generation fallback; one frozen protocol and candidate-independent seed stream; separate compile/Integration; configured game count per side for both benchmark entry points (default 600 matches per candidate, 1114 uses 300); explicit errors and retained partial evidence; exact combined filenames; new/empty output directory; unweighted benchmark mean distinct from search fitness; null aggregate score/win rate and nonzero exit for incomplete/error matrices; no LLM or search-artifact mutation |
+| Fixed cross-generation evaluation | completed-run and exact-snapshot requirements; default/explicit generations and config-derived seed; highest finite generation-local Game Performance among runnable survivors with deterministic ID ties; no summary-best or generation fallback; one frozen protocol and candidate-independent seed stream; separate compile/Integration; configured game count per side for both benchmark entry points (default 300 matches per candidate, historical counts supported through explicit configuration); explicit errors and retained partial evidence; exact combined filenames; new/empty output directory; unweighted benchmark mean distinct from search fitness; null aggregate score/win rate and nonzero exit for incomplete/error matrices; no LLM or search-artifact mutation |
 | Game Performance | exact canonical component math, clamps, bands, aggregation, partial-batch failure |
 | Code Quality | `[0,100]` simplicity score from four weighted complexity penalties, persisted details, diagnostic separation, and `-1000` failure sentinel for both objectives |
 | Artifacts | run-v2/generation-v3, with LLM phase4-v6/candidate-v6 and deterministic phase4-v7/candidate-v7 contracts; v2 root allowlist; one resolved `config.yaml`; referenced generation/candidate reconstruction; interruption safety; absence of obsolete config, population, candidate-summary, and match-result duplicates |

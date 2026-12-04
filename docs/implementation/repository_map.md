@@ -39,6 +39,8 @@ kept as documentation entries.
 | `eagle/cli/analyze.py` | Run selection and report dispatch |
 | `eagle/experiment.py` | Config discovery, fresh/resumable folder-batch index, experiment-scoped shared framework bootstrap binding, local-primary lifecycle, search/resume and final test |
 | `eagle/experiment_index.py` | Shared index recognition/schema validation for batch execution and GUI config protection; no execution dependencies |
+| `eagle/gui_queue.py` | Persistent GUI queue, sequential dispatch, pause, and indexed batch resume |
+| `eagle/evolution/checkpoints.py` | Candidate-level checkpoint publication and interrupted-work recovery |
 | `eagle/execution.py` | Fixed concurrency, canonical worker routing, and shared per-server request budgets |
 | `eagle/runtime/config.py` | Adapts the experiment model section to runtime settings |
 | `eagle/runtime/processes.py` | Owned process start/reuse/switch/health/stop safety |

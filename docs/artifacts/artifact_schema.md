@@ -56,6 +56,10 @@ package. Packages can be read without access to the source run directories.
 
 ## Run root
 
+Run manifests record `self_play_survivor_policy` alongside the resolved
+`evaluation.self_play_survivor_policy` setting. Resume checks the two values and
+reads older manifests without the field as `diversity_control`.
+
 GUI-facing fresh runs are grouped as `runs/<version>/seed_<seed>/<attempt>/`.
 The version groups resolved initialization, selection, and reflection choices.
 On Windows and on WSL runs stored under `/mnt/<drive>`, long version labels use a
@@ -262,6 +266,23 @@ Strategy/Prompt rewards, `reward_source`, operator state, and transitions.
 Static mode records `reward_source: static`, null rewards, and unchanged
 probabilities. Resume restores adaptive state from the latest generation file.
 There is no `generation_metrics.jsonl` or `final_population.json` in new runs.
+
+The run config records the stagnation threshold and mode, and the manifest
+records the mode for resume validation. Runs with `stagnation_mode:
+best_game_performance` record `stagnation_best_game_performance` in each
+positive generation snapshot alongside `stagnation_count`. The score is the
+running high within the active opponent snapshot, seeded from the evaluated
+parents at a refresh. Resume restores both values from the last committed
+generation. Older manifests without a mode use `population`.
+
+Candidate recovery adds atomic `eagle-candidate-checkpoint-v1` records under
+`checkpoints/generation_<nnnn>/`. Each evaluated-candidate record pins the
+replayed input digest and references canonical candidate, Java, and class
+artifacts. LLM-dependent stages can record their intermediate candidate state
+and the evidence needed to restore it. The run config and manifest record the
+checkpoint mode. A non-framework run ready for candidate recovery in
+generation zero records `startup_checkpoint: candidate_recovery_ready`.
+Generation recovery relies on the existing snapshot and manifest.
 
 Derived `eagle-analysis-v2` agent, opponent-win-rate, and single-match rows are
 expanded from these selected-population snapshots. Their `generation` column is
@@ -729,6 +750,11 @@ evaluation failure details where applicable. The main generation checkpoint
 contains the final survivors. A WMR candidate uses the ordinary candidate
 artifacts and operator `weakest_matchup_repair`. Resume archives sidecars beyond
 the last committed generation with other interrupted generation artifacts.
+
+`framework_weakest_matchup_repair_variant` in the run manifest identifies the
+proposal prompt variant. Older manifests imply `full`. WMR-Lite records the same
+decision evidence on disk. Its `request.txt` contains the target's natural-language
+strategy and the compact table of the survivors' slots and target scores.
 
 ## Framework bootstrap
 

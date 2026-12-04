@@ -7,13 +7,28 @@ while open. Publishing derives analysis tables from completed local runs and
 leaves execution artifacts in `runs/` for inspection and resume.
 [Result catalog](../../results/README.md)
 
-## 1122-WMR (2026-11-23)
+## WMR (2026-11-23)
 
-The 1122 baseline and its WMR variant share the 1 GPT + 9 Qwen initialization,
-frozen framework, and local EA. The [WMR contract](../architecture/framework_slots.md#weakest-matchup-repair)
-adds a five-generation post-selection repair driven by the ten survivors' worst
-pooled matchup. The proposal can take only the lowest Game Performance seat
+GPT + Qwen Init and WMR share the 1 GPT + 9 Qwen initialization settings, frozen
+framework, and local crossover and mutation. The
+[WMR contract](../architecture/framework_slots.md#weakest-matchup-repair)
+calls Qwen every five generations after survivor selection to propose a repair
+for the survivors' worst pooled matchup. The proposal can take the lowest Game Performance seat
 among the eight score-ranked survivors. The resolved interval is resume-fenced.
+
+`1122-wmr-lite` uses the same transition with a compact prompt containing the
+target's natural-language strategy and the survivors' slots and target scores.
+The variant is recorded and checked when resuming a run.
+
+The WMR-Lite comparison configs differ in survivor policy. `wmr-lite-dc` uses
+the existing score and diversity seats. `wmr-lite-maxsolve` selects for opponent
+coverage and fills any spare seats by Game Performance. Both policies preserve
+their reserved selections through WMR. The queue comparison supplies one
+frozen GPT + Qwen G0 population per seed to both treatments.
+
+The separate lite-fast batch alternates DC and MaxSolve at each seed and runs
+WMR-Lite every evolutionary generation. Five consecutive generations without a
+higher best Game Performance end the run early.
 
 ## All-ten GPT initialization (2026-11-05)
 
@@ -217,7 +232,7 @@ speedup benchmark was performed.
 
 ## Fixed cross-generation evaluation (2026-10-17)
 
-The `eagle.fixed_evaluation` command and the `eagle.final_test --generations ...` entry point compare runnable survivors from exact requested snapshots under one frozen final-test protocol. Selection uses the highest finite generation-local Game Performance with deterministic candidate-ID tie breaks by default; `--all-candidates` evaluates every runnable individual in each snapshot. Each evaluated candidate is separately recompiled and integrated, then receives 600 matches by default with candidate-independent seeds. For 1114, both final benchmarks set `evaluation.final_test_games_per_side` to 5, giving 300 matches per candidate. Protocol, per-generation evidence, combined summaries, and partial progress live under `fixed_evaluation/` by default for the legacy entry point, or `final_test/cross_generation/` when invoked through final test. Combined filenames are `fixed_evaluation_summary.json`, `fixed_evaluation_results.csv`, and `fixed_evaluation_results.md`; explicit output directories must be new or empty. Mean match score is an unweighted benchmark mean, not search fitness; incomplete/error matrices have null aggregate score and win rate and exit nonzero. The live evaluation of `runs/20261015_003919_084002` completed on 2026-10-17 for generations 0, 5, 10, 15, and 20: all five 600-match matrices completed with zero errors. Results are under `runs/20261015_003919_084002/fixed_evaluation/`; generation 5 had the best fixed benchmark mean match score (-15.863318), while generation 20 scored -25.472979.
+The `eagle.fixed_evaluation` command and the `eagle.final_test --generations ...` entry point compare runnable survivors from exact requested snapshots under one frozen final-test protocol. Selection uses the highest finite generation-local Game Performance with deterministic candidate-ID tie breaks by default; `--all-candidates` evaluates every runnable individual in each snapshot. Each evaluated candidate is separately recompiled and integrated, then receives 300 matches by default with candidate-independent seeds. Both final benchmarks use `evaluation.final_test_games_per_side` to set the per-side count. Protocol, per-generation evidence, combined summaries, and partial progress live under `fixed_evaluation/` by default for the legacy entry point, or `final_test/cross_generation/` when invoked through final test. Combined filenames are `fixed_evaluation_summary.json`, `fixed_evaluation_results.csv`, and `fixed_evaluation_results.md`; explicit output directories must be new or empty. Mean match score is an unweighted benchmark mean, not search fitness; incomplete/error matrices have null aggregate score and win rate and exit nonzero. The live evaluation of `runs/20261015_003919_084002` completed on 2026-10-17 for generations 0, 5, 10, 15, and 20: all five 600-match matrices completed with zero errors. Results are under `runs/20261015_003919_084002/fixed_evaluation/`; generation 5 had the best fixed benchmark mean match score (-15.863318), while generation 20 scored -25.472979.
 
 All 52 focused fixed-evaluation, final-test, reproducibility, and experiment-launcher tests pass in WSL. The bounded real smoke recompiles two preserved WorkerRush sources, passes seven Integration checks for each, and runs 12 paired-seed MicroRTS matches against PassiveAI across three maps and both sides. External-opponent setup is stubbed in that smoke. Compileall, CLI help, and diff checks pass; full discovery was not run, and the live 600-match-per-representative benchmark is recorded above.
 
@@ -242,6 +257,12 @@ and a 100-tick WorkerRush window match were verified; an actual Windows
 llama-server/GPU/model experiment remains unverified.
 The visual launcher now prepares the existing WorkerRush and SafeAllInBot
 adapters and uses the canonical `lightrush` default.
+
+The GUI saves a per-port experiment queue and dispatches the next batch after
+each success. Waiting entries can be reordered while a batch runs. Continue
+reuses that batch's saved index and launch flags after a pause. Candidate
+checkpoints support interrupted LLM phases, with generation-only recovery
+available for pure EA.
 
 ## DSL and pre-crossover source contract (2026-10-11)
 

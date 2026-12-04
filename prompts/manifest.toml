@@ -240,3 +240,9 @@ file = "weakest_matchup_repair.txt"
 role = "coach"
 stages = ["weakest_matchup_repair"]
 required_variables = ["gameplay_contract", "framework_bundle", "matchup_evidence", "previous_error", "response_schema"]
+
+[prompts.weakest_matchup_repair_lite]
+file = "weakest_matchup_repair_lite.txt"
+role = "coach"
+stages = ["weakest_matchup_repair"]
+required_variables = ["target_strategy", "survivor_table"]

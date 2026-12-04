@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from eagle.artifacts import write_candidate_inputs, write_candidate_snapshot
+from eagle.evolution.checkpoints import CandidateCheckpoints
 from eagle.candidate import Candidate
 from eagle.config import ExperimentConfig
 from eagle.evaluation.determinism import derive_candidate_id, derive_seed
@@ -70,6 +71,7 @@ def iter_offspring_plans(
     rng: random.Random, mutations: dict[str, Any],
     operator_controller: ReflectionOperatorController, artifact_root: Path | None = None,
     error_memory: tuple[dict[str, object], ...] = (),
+    checkpoints: CandidateCheckpoints | None = None,
 ) -> Iterator[OffspringPlan]:
     """Yield source-gated plans in canonical order while later gates are running.
 
@@ -149,15 +151,33 @@ def iter_offspring_plans(
                 source, generation=generation, index=context_index, reflection_type="code",
                 error_memory=error_memory, evolution_candidate=gate_child,
             )
-            if artifact_root is not None:
-                write_candidate_inputs(artifact_root, gate_child)
-                write_candidate_snapshot(artifact_root, gate_child)
-            gate_child = mutations["code"].mutate(
-                gate_child, gate_context,
-                artifact_dir=None if artifact_root is None else artifact_root / gate_child.id,
-            )
-            if artifact_root is not None:
-                write_candidate_snapshot(artifact_root, gate_child)
+            def check() -> list[Candidate]:
+                if artifact_root is not None:
+                    write_candidate_inputs(artifact_root, gate_child)
+                    write_candidate_snapshot(artifact_root, gate_child)
+                result = mutations["code"].mutate(
+                    gate_child, gate_context,
+                    artifact_dir=None if artifact_root is None else artifact_root / gate_child.id,
+                )
+                if artifact_root is not None:
+                    write_candidate_snapshot(artifact_root, result)
+                return [result]
+
+            if checkpoints is not None and artifact_root is not None:
+                candidate_dir = artifact_root / gate_child.id
+
+                def keep_gate_artifacts(_outputs: list[Candidate]) -> list[str]:
+                    reflection_dir = candidate_dir / "mutation" / "code_reflection"
+                    roots = [candidate_dir / name for name in ("genotype", "lineage.json", "candidate.json")]
+                    roots.extend(sorted(reflection_dir.glob("*")))
+                    return [path.relative_to(artifact_root.parent).as_posix() for path in roots]
+
+                [gate_child] = checkpoints.stage(
+                    f"gate-{gate_child.id}", [gate_child], check, keep=keep_gate_artifacts,
+                    log_candidate=gate_child.id,
+                )
+            else:
+                [gate_child] = check()
             gate_record = dict(gate_child.metadata.get("mutation") or {})
             healthy = (gate_record.get("reflection_status") == "success"
                        and gate_record.get("revision_required") is False
@@ -179,7 +199,9 @@ def iter_offspring_plans(
                                      generated_java=source.generated_java or source.inherited_java,
                                      metadata={**gate_child.metadata, "pre_crossover_code_checks": checked},
                                      timing={**gate_child.timing, "pre_crossover_code_checks_llm": check_timing})
-                if artifact_root is not None:
+                if artifact_root is not None and not (
+                    checkpoints is not None and checkpoints.has_evaluation(gate_child.id)
+                ):
                     write_candidate_inputs(artifact_root, gate_child)
                     write_candidate_snapshot(artifact_root, gate_child)
                 blocked = OffspringPlan(candidate=gate_child, context_index=context_index,

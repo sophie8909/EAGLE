@@ -1,0 +1,457 @@
+{
+  "schema_version": "eagle-experiment-results-v2",
+  "experiment": "wmr-lite-maxsolve",
+  "files": {
+    "points": "points.csv",
+    "aggregates": "aggregates.csv",
+    "deltas": "deltas.csv",
+    "opponents": "opponents.csv",
+    "fixed_coverage": "fixed_coverage.csv",
+    "self_play": "self_play.png",
+    "fixed": "fixed.png",
+    "diversity": "diversity.png"
+  },
+  "tables": {
+    "points": {
+      "sha256": "1aae1d29cec572ea1aa12d5c6ee03fbd93b01d82b38926c9dc2413236a553e74",
+      "types": {
+        "birth_generation": "integer",
+        "context_generation": "integer",
+        "coverage": "json",
+        "fallback": "boolean",
+        "generation": "integer",
+        "requested_generation": "integer",
+        "seed": "integer",
+        "value": "number"
+      }
+    },
+    "opponents": {
+      "sha256": "02e86cb9e332fdb9f377da1d819ca607c0b65763c3c1e3b62fc8f19ad24fe7b1",
+      "types": {
+        "counted": "integer",
+        "draws": "integer",
+        "errors": "integer",
+        "faults": "integer",
+        "generation": "integer",
+        "losses": "integer",
+        "mean_match_score": "number",
+        "mean_seed_win_rate": "number",
+        "opponent_fault_contained": "integer",
+        "opponent_fault_recovered": "integer",
+        "score_count": "integer",
+        "seed": "integer",
+        "seeds": "json",
+        "win_rate": "number",
+        "wins": "integer"
+      }
+    },
+    "fixed_coverage": {
+      "sha256": "e8d3f2ac62c7111afd301b54ea644e891148466a69149bea6025fd3f37ed896e",
+      "types": {
+        "coverage": "json",
+        "generation": "integer",
+        "seed": "integer"
+      }
+    }
+  },
+  "dashboard": {
+    "selected": [
+      {
+        "experiment": "wmr-lite-maxsolve",
+        "treatment": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
+        "label": "wmr-lite-maxsolve",
+        "seed": 8,
+        "run_id": "20261202_032548_961016",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
+      },
+      {
+        "experiment": "wmr-lite-maxsolve",
+        "treatment": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
+        "label": "wmr-lite-maxsolve",
+        "seed": 9,
+        "run_id": "20261203_002443_556924",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
+      }
+    ],
+    "treatments": [
+      {
+        "experiment": "wmr-lite-maxsolve",
+        "treatment": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
+        "label": "wmr-lite-maxsolve",
+        "expected_seeds": [
+          8,
+          9
+        ],
+        "comparison": {
+          "name": "wmr-lite-maxsolve",
+          "short_name": "wmr-lite-maxsolve",
+          "chart_name": "wmr-lite-maxsolve",
+          "id": "10_frozen_initial_genomes__maxsolve_opponent_coverage_per_generation__weakest_matchup_repair_lite__yes__weakes-9e524c040ed1",
+          "initialization_group": "凍結 G0",
+          "evolution": "本地 EA + WMR-Lite（每 5 代 LLM 反思）",
+          "local_llm_evolution": "yes",
+          "framework": "f674a580f0db088bd3436232d2dd36d071a231c9886f480a7aaed25669203e2b",
+          "initialization": "G0 共用 10 個凍結 genome",
+          "parent_selection": "每個 offspring：最高 Game Performance tier + nearest semantic mate",
+          "survivor_selection": "每代：優先保留能贏更多對手的覆蓋個體，再按 Game Performance 補滿",
+          "opponent_refresh": "每 5 代更新",
+          "strategy_reflection": "每 5 代留存後進行 WMR-Lite LLM 反思，並提出補強個體",
+          "prompt_reflection": "未啟用",
+          "code_reflection": "未啟用"
+        }
+      }
+    ],
+    "protocols": {
+      "ac5fc9e881b7add134e406e6cf09cb9da2b2d0fb1149d8a0f5751fcb8cc801a5": {
+        "definition": "persisted self-play Game Performance",
+        "scoring": {
+          "result_win_score": 100.0,
+          "result_draw_score": 0.0,
+          "result_loss_score": -100.0,
+          "material_scale": 10.0,
+          "resource_scale": 10.0,
+          "unit_values": {
+            "Resource": 0.0,
+            "Base": 10.0,
+            "Barracks": 5.0,
+            "Worker": 1.0,
+            "Light": 2.0,
+            "Heavy": 4.0,
+            "Ranged": 2.0
+          }
+        },
+        "maps": [
+          {
+            "path": "maps/8x8/basesWorkers8x8.xml",
+            "tick_limit": 1500
+          },
+          {
+            "path": "maps/16x16/basesWorkers16x16.xml",
+            "tick_limit": 3000
+          },
+          {
+            "path": "maps/24x24/basesWorkers24x24.xml",
+            "tick_limit": 4000
+          }
+        ],
+        "rounds_per_map": 3,
+        "swap_player_sides": true
+      },
+      "79a1d112b96d3978ed872b114eaff29e46dc175da4990a579e24d11a6a19a96e": {
+        "definition": "eagle-semantic-distance-pair-v1",
+        "distance": "normalized Hamming",
+        "normalization_version": "microrts-player-action-v1",
+        "probe_ids": [
+          "map_1_basesWorkers8x8:early:p0",
+          "map_1_basesWorkers8x8:mid:p0",
+          "map_1_basesWorkers8x8:late:p0",
+          "map_2_basesWorkers16x16:early:p0",
+          "map_2_basesWorkers16x16:mid:p0",
+          "map_2_basesWorkers16x16:late:p0",
+          "map_3_basesWorkers24x24:early:p0",
+          "map_3_basesWorkers24x24:mid:p0",
+          "map_3_basesWorkers24x24:late:p0"
+        ],
+        "probe_state_sha256": [
+          "40ac5b9f061b21cd1d1317dd8b027f10d2406f6bf9be2db04dad1ecc612d442a",
+          "2546ca28df85d40d21f99fc0ef7cb372bebab05ed732d7ee29339352aeedeffd",
+          "a25186376b56f56e663171a0f5959870a9bb5e045ab1ab6e0fae9eced033057f",
+          "fda2e958a240e33ee0e1c890fa9096dc9f6d0cf6b1d589bfce63354dfa2925c1",
+          "3fe3c6043241c5938930e42bae751666ea3e0d4146bd3532fbcbbc29cfd8b9de",
+          "251193512e831154be238f43c8253c425cf34e281516d96b2a2ca818d4e94a3e",
+          "fe962545eba70817421f5d2d29a6d76e3cb7c07027f378bc77b527ab5ba2514b",
+          "b9007efd0ee3506aedf0be5da664b5b6f00bb3a2a8c272ad67a3d8f6689289e2",
+          "2ac3289f5482afa15e7bdce4dd2e19431af3dd6df41d11d139bb10c99acc4e23"
+        ],
+        "probe_source_sha256": "0ba22ef9dc7e72c8b8d99085426a78425305480dfd0dd3772138e0ec1dd52915",
+        "runtime_sources": {
+          "src/rts/RandomSource.java": "63bb6f99a59990c4f238b011ee9e12455bbdcb236be25424d0568cc72037fb67",
+          "src/rts/GameState.java": "33000ba4416e31d609cdd786262ac2b6d91df65edad75fe7907a9383b15ad62f",
+          "src/rts/UnitAction.java": "fa66a953f582010e3616bf4ff3dec98e0dcfb459947d3431f0e086e2d8df8463",
+          "src/rts/PlayerActionGenerator.java": "2d4396c489fdb3522327c6300350edb9af34a8445d955469baf19d7237062853",
+          "src/util/Sampler.java": "79c9f11a72f92f15e42d9bc98fe8b6d9eb92768868d5b1a1e9387a2aba277706",
+          "src/ai/RandomBiasedAI.java": "397b6c5a5cf42319ee591bf3dabf9c44dc54976ba05e95bb903d9be3b0c644c1",
+          "src/ai/abstraction/LightRush.java": "f9e103ec0437f753649a9050dd0c067f2ad4ee0065cddaf12afbcbd3bd87da60",
+          "src/ai/abstraction/HeavyRush.java": "96d0b123c0863efc6d0c827ac21efbf6e0a7ff5849d9a28009f8c75124898bd7",
+          "src/ai/abstraction/WorkerRush.java": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
+          "src/ai/abstraction/AbstractionLayerAI.java": "f12c7ac1c0c2cd84da350d539f6cd51b5acb374495018245cd07c3676f2f0038"
+        }
+      },
+      "5e258946898490383e9283157a4d8d64770b3661385a66a244a03deec9a9d425": {
+        "definition": "eagle-generation-metrics-v1 strategy_diversity"
+      },
+      "46f172eec39cacb681018077f0d3897f3fded77f28b14276a2921095d09bf260": {
+        "definition": "fixed-benchmark Game Performance",
+        "selection_mode": "all_runnable_candidates",
+        "opponents": [
+          {
+            "id": "passive",
+            "class": "ai.PassiveAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "random",
+            "class": "ai.RandomAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "randombias",
+            "class": "ai.RandomBiasedAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "lightrush",
+            "class": "ai.abstraction.LightRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "heavyrush",
+            "class": "ai.abstraction.HeavyRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "workerrush",
+            "class": "ai.abstraction.WorkerRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "allinbot",
+            "class": "ai.eagle.SafeAllInBot",
+            "jar_sha256": "5febdedd1e977d4b6e124405705daa44aa0152d8367b2c638c0b46a5e82d9801"
+          },
+          {
+            "id": "mayari",
+            "class": "mayariBot.mayari",
+            "jar_sha256": "4e9217cd9393297838bb6842ddfdedcf581c8245c4662328907a45a51ffbd9b7"
+          },
+          {
+            "id": "coac",
+            "class": "ai.coac.CoacAI",
+            "jar_sha256": "2e3ffbcec3c54ba474cb8aed57d87b0f094f987446dc0418ee9c1261e1a48b1d"
+          },
+          {
+            "id": "tma",
+            "class": "ai.tma.TMA",
+            "jar_sha256": "398d150bad5bbbebff09c618eee458c2bc58950ad9753fd86dd5bab85b93fc0f"
+          }
+        ],
+        "maps": [
+          {
+            "id": "map_1",
+            "path": "maps/8x8/basesWorkers8x8.xml",
+            "tick_limit": 1500,
+            "sha256": "155fb02ba59e768fb1fb8032b745ad8d63dc7a456591d35a533d0595983fa8bb"
+          },
+          {
+            "id": "map_2",
+            "path": "maps/16x16/basesWorkers16x16.xml",
+            "tick_limit": 3000,
+            "sha256": "3f38a2c6e57b4cfb3fb67d0192a5126922a2e6cfc6cbec64935686629ac48769"
+          },
+          {
+            "id": "map_3",
+            "path": "maps/24x24/basesWorkers24x24.xml",
+            "tick_limit": 4000,
+            "sha256": "21c4e35161a6a14c5f2061ad679663694b01d63297ce68be130d25dbcab97703"
+          }
+        ],
+        "games_per_side_per_map": 5,
+        "candidate_sides": [
+          0,
+          1
+        ],
+        "matches_per_representative": 300,
+        "scoring": {
+          "result_win_score": 100.0,
+          "result_draw_score": 0.0,
+          "result_loss_score": -100.0,
+          "material_scale": 10.0,
+          "resource_scale": 10.0,
+          "shaping_min": -10.0,
+          "shaping_max": 10.0,
+          "unit_values": {
+            "Barracks": 5.0,
+            "Base": 10.0,
+            "Heavy": 4.0,
+            "Light": 2.0,
+            "Ranged": 2.0,
+            "Resource": 0.0,
+            "Worker": 1.0
+          }
+        },
+        "seed_scheme": "derive_match_seed(root, fixed identity, opponent, map, game, side, match index)",
+        "seed_identity": "eagle-fixed-evaluation-v1",
+        "seed_root_policy": "run seed",
+        "seed_root_override": null,
+        "microrts_identity": {
+          "src": "896227cb2097f673f1a2453bf883d28c266cc8a28d8521d902ae032877ad656d",
+          "bin": "c694567c0cad8d4bab38bb800877ad5a751aad1adddcda4573261780dc33479f",
+          "lib": "1baf16759beaa3f8c718f4270e80fbe8e6705f2919abfde84fc2b5d691449385"
+        },
+        "support_identity": {
+          "eagle/opponent_sources": "1c084a1b8cc6c3f8fa27839da66c7b396a65a29e6eca3a7c51cdc43a026d6433",
+          "eagle/opponent_adapters": "ac651648aa4d9f4ded3566d23725e3ba5d1a61ea79e141b7c607c851038b6559",
+          "third_party/gui_opponents/src/allibot/lib": "1baf16759beaa3f8c718f4270e80fbe8e6705f2919abfde84fc2b5d691449385"
+        },
+        "worker_rush_source_sha256": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
+        "match_timeout_seconds": 120.0
+      },
+      "0f0fd02f0139ef21ad6221484893612948894654761f92358682050a22c5d42f": {
+        "definition": "final-test Game Performance",
+        "selection_mode": "latest_or_fallback",
+        "opponents": [
+          {
+            "id": "passive",
+            "class": "ai.PassiveAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "random",
+            "class": "ai.RandomAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "randombias",
+            "class": "ai.RandomBiasedAI",
+            "jar_sha256": null
+          },
+          {
+            "id": "lightrush",
+            "class": "ai.abstraction.LightRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "heavyrush",
+            "class": "ai.abstraction.HeavyRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "workerrush",
+            "class": "ai.abstraction.WorkerRush",
+            "jar_sha256": null
+          },
+          {
+            "id": "allinbot",
+            "class": "ai.eagle.SafeAllInBot",
+            "jar_sha256": "5febdedd1e977d4b6e124405705daa44aa0152d8367b2c638c0b46a5e82d9801"
+          },
+          {
+            "id": "mayari",
+            "class": "mayariBot.mayari",
+            "jar_sha256": "4e9217cd9393297838bb6842ddfdedcf581c8245c4662328907a45a51ffbd9b7"
+          },
+          {
+            "id": "coac",
+            "class": "ai.coac.CoacAI",
+            "jar_sha256": "2e3ffbcec3c54ba474cb8aed57d87b0f094f987446dc0418ee9c1261e1a48b1d"
+          },
+          {
+            "id": "tma",
+            "class": "ai.tma.TMA",
+            "jar_sha256": "398d150bad5bbbebff09c618eee458c2bc58950ad9753fd86dd5bab85b93fc0f"
+          }
+        ],
+        "maps": [
+          {
+            "id": "map_1",
+            "path": "maps/8x8/basesWorkers8x8.xml",
+            "tick_limit": 1500,
+            "sha256": "155fb02ba59e768fb1fb8032b745ad8d63dc7a456591d35a533d0595983fa8bb"
+          },
+          {
+            "id": "map_2",
+            "path": "maps/16x16/basesWorkers16x16.xml",
+            "tick_limit": 3000,
+            "sha256": "3f38a2c6e57b4cfb3fb67d0192a5126922a2e6cfc6cbec64935686629ac48769"
+          },
+          {
+            "id": "map_3",
+            "path": "maps/24x24/basesWorkers24x24.xml",
+            "tick_limit": 4000,
+            "sha256": "21c4e35161a6a14c5f2061ad679663694b01d63297ce68be130d25dbcab97703"
+          }
+        ],
+        "games_per_side_per_map": 5,
+        "candidate_sides": [
+          0,
+          1
+        ],
+        "matches_per_representative": 300,
+        "scoring": {
+          "result_win_score": 100.0,
+          "result_draw_score": 0.0,
+          "result_loss_score": -100.0,
+          "material_scale": 10.0,
+          "resource_scale": 10.0,
+          "shaping_min": -10.0,
+          "shaping_max": 10.0,
+          "unit_values": {
+            "Barracks": 5.0,
+            "Base": 10.0,
+            "Heavy": 4.0,
+            "Light": 2.0,
+            "Ranged": 2.0,
+            "Resource": 0.0,
+            "Worker": 1.0
+          }
+        },
+        "seed_scheme": "derive_match_seed(root, candidate_id, opponent, map, game, side, match index)",
+        "seed_identity": "candidate_id",
+        "seed_root_policy": "run seed",
+        "seed_root_override": null,
+        "microrts_identity": {
+          "src": "896227cb2097f673f1a2453bf883d28c266cc8a28d8521d902ae032877ad656d",
+          "bin": "c694567c0cad8d4bab38bb800877ad5a751aad1adddcda4573261780dc33479f",
+          "lib": "1baf16759beaa3f8c718f4270e80fbe8e6705f2919abfde84fc2b5d691449385"
+        },
+        "support_identity": {
+          "eagle/opponent_sources": "1c084a1b8cc6c3f8fa27839da66c7b396a65a29e6eca3a7c51cdc43a026d6433",
+          "eagle/opponent_adapters": "ac651648aa4d9f4ded3566d23725e3ba5d1a61ea79e141b7c607c851038b6559",
+          "third_party/gui_opponents/src/allibot/lib": "1baf16759beaa3f8c718f4270e80fbe8e6705f2919abfde84fc2b5d691449385"
+        },
+        "worker_rush_source_sha256": "e8f56e0337da4d4ce1282f2b01e4b35dc04b685b0a32e349d67f9d806c90c80b",
+        "match_timeout_seconds": 120.0
+      }
+    },
+    "issues": [],
+    "fixed_opponents": [
+      "allinbot",
+      "coac",
+      "heavyrush",
+      "lightrush",
+      "mayari",
+      "passive",
+      "random",
+      "randombias",
+      "tma",
+      "workerrush"
+    ]
+  },
+  "definitions": {
+    "generation": "Committed search population generation or evaluated benchmark checkpoint.",
+    "aggregation": "Equal-weight seed mean; sample standard deviation; observed min and max.",
+    "delta": "Treatment minus baseline for the same seed and evaluated generation.",
+    "win_rate": "Wins divided by wins, draws and losses. Errors are counted separately."
+  },
+  "filters": {
+    "include_all_seeds": true
+  }
+}

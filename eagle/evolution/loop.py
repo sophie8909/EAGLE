@@ -9,7 +9,7 @@ from pathlib import Path
 from eagle.artifacts import write_summary
 from eagle.candidate import Candidate
 from eagle.config import ExperimentConfig
-from eagle.evolution.generation import run_generation_step
+from eagle.evolution.generation import run_generation_step, stagnation_stop_reason
 from eagle.evolution.runtime import SearchRuntime
 from eagle.operators.selection import best_candidate, population_signature
 from eagle.opponent_pool import PoolMember
@@ -37,6 +37,7 @@ def continue_search(
     error_memory: tuple[dict[str, object], ...],
     self_play_opponent_snapshot: list[PoolMember] | None,
     mock: bool,
+    stagnation_best_game_performance: float | None = None,
 ) -> SearchResult:
     """Continue evaluated state through remaining generations and finalize it."""
 
@@ -44,11 +45,7 @@ def continue_search(
     population_state_signature = population_signature(
         population, selection_mode=config.algorithm,
     )
-    stop_reason = (
-        f"stagnation_{config.stagnation_generations}_generations"
-        if config.stagnation_generations > 0 and stagnation_count >= config.stagnation_generations
-        else None
-    )
+    stop_reason = stagnation_stop_reason(config, stagnation_count)
     # Generation zero is initialization; generations counts offspring batches.
     for generation in range(completed_generation + 1, config.generations + 1):
         if stop_reason is not None:
@@ -67,6 +64,7 @@ def continue_search(
             population=population,
             population_state_signature=population_state_signature,
             stagnation_count=stagnation_count,
+            stagnation_best_game_performance=stagnation_best_game_performance,
             error_memory=error_memory,
             self_play_opponent_snapshot=self_play_opponent_snapshot,
             generation_backend=runtime.generation_backend,
@@ -80,10 +78,19 @@ def continue_search(
         self_play_opponent_snapshot = step.self_play_opponent_snapshot
         population_state_signature = step.population_state_signature
         stagnation_count = step.stagnation_count
+        stagnation_best_game_performance = step.stagnation_best_game_performance
         error_memory = step.error_memory
         completed_generation = generation
         stop_reason = step.stop_reason
 
+    return finish_search(config, run_dir, population, completed_generation, mock=mock, stop_reason=stop_reason)
+
+
+def finish_search(
+    config: ExperimentConfig, run_dir: Path, population: list[Candidate],
+    completed_generation: int, *, mock: bool, stop_reason: str | None = None,
+) -> SearchResult:
+    """Publish the summary after the last generation checkpoint is committed."""
     best = best_candidate(population)
     write_summary(
         run_dir,

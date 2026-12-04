@@ -1,6 +1,8 @@
-# 1122-WMR 實驗結果
+# WMR 實驗結果
 
-G0 由 1 GPT＋9 Qwen 選擇初始 genome，之後執行本地演化，每 5 代進行一次最弱對局補強（Weakest Matchup Repair）。Seeds 8–12 均完成 G50，並使用相同的終測與跨世代固定評估協定。Seeds 11、12 於 2026-12-02 補齊。[實驗設定](../../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml)
+G0 由 1 GPT＋9 Qwen 選擇初始 genome。一般子代走本地 EA，每 5 代由 Qwen 反思族群最弱的對局並提出一個補強個體。Seeds 8–12 均完成 G50，並使用相同的終測與跨世代固定評估協定。Seeds 11、12 於 2026-12-02 補齊。[實驗設定](../../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml)
+
+WMR 與 GPT + Qwen Init 使用相同的初始化設定。依已保存的 G0 Java 原始碼 SHA-256 核對，兩組在 seed 8 有 1／10 個候選完全相同，seeds 9 和 10 各有 0／10 個相同。若要單獨測量 WMR 的影響，兩組應先共用每個 seed 的 G0 族群，再分別演化。
 
 | Seed | Run ID | G50 終測勝／和／敗 | 勝率 | 平均每場分數 | 跨世代固定評估 | WMR 替換／嘗試 |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -25,4 +27,4 @@ G0 由 1 GPT＋9 Qwen 選擇初始 genome，之後執行本地演化，每 5 代
 | [wmr_decisions.csv](wmr_decisions.csv) | 50 次補強的目標、原候選、提案候選與替換結果 |
 | [wmr_opponent_rates.csv](wmr_opponent_rates.csv) | 各補強世代選出目標前，各對手的勝場數、完成場數與勝率 |
 
-GUI 的「實驗分析」可直接選擇 **1122-WMR**。靜態圖包含 [自我對弈](self_play.png)、[固定對手評估](fixed.png) 與 [多樣性](diversity.png)。
+GUI 的「實驗分析」可直接選擇 **WMR**。靜態圖包含 [自我對弈](self_play.png)、[固定對手評估](fixed.png) 與 [多樣性](diversity.png)。

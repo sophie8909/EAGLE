@@ -5,6 +5,7 @@
 | Contract | Owner | Verification |
 | --- | --- | --- |
 | [WMR post-selection transition](../architecture/framework_slots.md#weakest-matchup-repair) | `eagle/evolution/generation.py`, `eagle/evolution/weakest_matchup_repair.py`, `eagle/config.py` | `test_weakest_matchup_repair` |
+| [MaxSolve survivor coverage](../eagle_architecture_spec.md#9-evolution-evaluation) | `eagle/operators/selection.py`, `eagle/evolution/generation.py`, `eagle/config.py` | `test_single_objective_selection` |
 
 ## Description-guided initialization (2026-11-04)
 
@@ -17,9 +18,11 @@ mock/production initialization, malformed descriptions, description-conditioned
 slot selection, persistence and resume compatibility.
 
 Local GUI operation (`python -m eagle gui`) is an additive control surface over
-the existing experiment and observation commands; `tests/test_gui*.py` cover
-editing, launch isolation, browsing, request guards, and temporary opponent
-adapter preparation. It changes no evolutionary or artifact contracts.
+the existing experiment and observation commands. `tests/test_gui*.py` cover
+editing, launch isolation, sequential queue dispatch, indexed batch resume,
+browsing, request guards, and temporary opponent adapter preparation.
+`tests/test_checkpoint_state.py` and `tests/test_evolution_reproducibility.py`
+cover checkpoint frequency and candidate replay within an interrupted generation.
 
 ## DSL and pre-crossover source contract (2026-10-11)
 

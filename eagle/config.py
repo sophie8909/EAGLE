@@ -50,11 +50,13 @@ DEFAULT_EVALUATION_MAPS = (
 )
 DEFAULT_SEED_POLICY_PATH = Path(__file__).resolve().parents[1] / "seeds" / "blank_policy.txt"
 DEFAULT_SEARCH_OPPONENTS = tuple((case, OPPONENT_WEIGHTS[case]) for case in LEXICASE_CASES)
-DEFAULT_FINAL_TEST_GAMES_PER_SIDE = 10
+DEFAULT_FINAL_TEST_GAMES_PER_SIDE = 5
 FIXED_OPPONENT_WEIGHT_SUM = OPPONENT_WEIGHT_SUM
 MU_PLUS_LAMBDA_SELECTION = "mu_plus_lambda"
 LEXICASE_SELECTION = "lexicase"
 GAME_PERFORMANCE_SEMANTIC_SELECTION = "game_performance_semantic_tiebreak"
+WMR_LITE_COMPARISON_NAMES = frozenset({"wmr-lite-dc", "wmr-lite-maxsolve"})
+LITE_FAST_COMPARISON_NAMES = frozenset({"lite-fast-dc", "lite-fast-maxsolve"})
 FITNESS_TIE_TOLERANCE = 1.0
 CANDIDATE_JAVA_MODES = ("generated_phenotype", "inherited_genotype")
 INITIAL_POPULATION_MODES = ("configured_seeds", "llm_generated_policies")
@@ -206,6 +208,7 @@ class ExperimentConfig:
     algorithm: str = LEXICASE_SELECTION
     survivor_selection: str = MU_PLUS_LAMBDA_SELECTION
     execution_mode: str = "openai"
+    resume_checkpoint_mode: str = field(default="auto", kw_only=True)
     llm_temperature: float = 0.2
     initial_policy_temperature: float = 0.8
     llm_max_tokens: int | None = None
@@ -226,6 +229,7 @@ class ExperimentConfig:
     framework_initial_strategy_mode: str = "authored"
     framework_evolution_mode: str = "local"
     framework_weakest_matchup_repair_interval: int = 0
+    framework_weakest_matchup_repair_variant: str = "full"
     framework_coach_offspring_probability: float | None = None
     # A bounded prefix of generation zero can be selected by the direct GPT
     # API while all later framework-slot evolution remains seeded local EA.
@@ -250,6 +254,7 @@ class ExperimentConfig:
     self_play_refresh_interval: int = 5
     self_play_opponent_library_capacity: int = 50
     self_play_pool_policy: str = "tournament-v1"
+    self_play_survivor_policy: str = "diversity_control"
     fitness_tie_tolerance: float = FITNESS_TIE_TOLERANCE
     semantic_probes_enabled: bool = False
     semantic_state_root: Path = DEFAULT_SEMANTIC_STATE_ROOT
@@ -278,6 +283,7 @@ class ExperimentConfig:
     resource_scale: float = 10.0
     unit_material_values: tuple[tuple[str, float], ...] = DEFAULT_UNIT_MATERIAL_VALUES
     stagnation_generations: int = 10
+    stagnation_mode: str = field(default="population", kw_only=True)
     reflection_operator_mode: ReflectionOperatorMode = ReflectionOperatorMode.AOS_HEAD2HEAD
     strategy_reflection_probability: float = 0.20
     prompt_reflection_probability: float = 0.80
@@ -567,6 +573,9 @@ class ExperimentConfig:
             framework_weakest_matchup_repair_interval=_parse_wmr_interval(
                 (payload.get("framework") or {}).get("weakest_matchup_repair_interval", 0)
             ),
+            framework_weakest_matchup_repair_variant=(payload.get("framework") or {}).get(
+                "weakest_matchup_repair_variant", "full"
+            ),
             framework_coach_offspring_probability=(
                 None if (payload.get("framework") or {}).get("coach_offspring_probability") is None
                 else float(payload["framework"]["coach_offspring_probability"])
@@ -614,6 +623,7 @@ class ExperimentConfig:
             algorithm=algorithm,
             survivor_selection=survivor_selection,
             execution_mode=str(payload.get("execution_mode", "openai")),
+            resume_checkpoint_mode=str(payload.get("resume_checkpoint_mode", "auto")),
             llm_temperature=float(llm_settings.get("temperature", 0.2)),
             initial_policy_temperature=float(
                 llm_settings.get("initial_policy_temperature", 0.8)
@@ -641,6 +651,7 @@ class ExperimentConfig:
                 evaluation_settings.get("self_play_opponent_library_capacity", 50)
             ),
             self_play_pool_policy=self_play_pool_policy,
+            self_play_survivor_policy=evaluation_settings.get("self_play_survivor_policy", "diversity_control"),
             fitness_tie_tolerance=float(
                 semantic_settings.get(
                     "fitness_tie_tolerance",
@@ -684,6 +695,7 @@ class ExperimentConfig:
             resource_scale=float(payload.get("resource_scale", 10.0)),
             unit_material_values=_parse_unit_material_values(payload.get("unit_material_values")),
             stagnation_generations=int(payload.get("stagnation_generations", 10)),
+            stagnation_mode=str(payload.get("stagnation_mode", "population")),
             reflection_operator_mode=reflection_operator_mode,
             strategy_reflection_probability=float(payload.get("strategy_reflection_probability", 0.20)),
             prompt_reflection_probability=float(prompt_probability),
@@ -728,6 +740,13 @@ class ExperimentConfig:
                 "framework.weakest_matchup_repair_interval requires framework_slots, "
                 "framework.evolution_mode=local, and evaluation.mode=self_play."
             )
+        if self.framework_weakest_matchup_repair_variant not in ("full", "lite"):
+            raise ValueError("framework.weakest_matchup_repair_variant must be full or lite.")
+        if (
+            self.framework_weakest_matchup_repair_variant == "lite"
+            and not self.framework_weakest_matchup_repair_interval
+        ):
+            raise ValueError("WMR-Lite requires a positive framework.weakest_matchup_repair_interval.")
         if self.framework_initial_strategy_mode not in {"authored", "llm_plus_authored"}:
             raise ValueError("framework.initial_strategy_mode must be authored or llm_plus_authored.")
         if self.framework_initial_strategy_mode == "llm_plus_authored" and (
@@ -922,6 +941,10 @@ class ExperimentConfig:
             raise ValueError(
                 f"evaluation.mode={self.evaluation_mode} requires algorithm={expected_algorithm}."
             )
+        if self.self_play_survivor_policy not in ("diversity_control", "maxsolve"):
+            raise ValueError("evaluation.self_play_survivor_policy must be diversity_control or maxsolve.")
+        if self.self_play_survivor_policy == "maxsolve" and self.evaluation_mode != "self_play":
+            raise ValueError("The maxsolve survivor policy requires evaluation.mode=self_play.")
         if not 0.0 <= self.crossover_rate <= 1.0:
             raise ValueError("crossover_rate must be in [0, 1].")
         if not 0.0 <= self.mutation_rate <= 1.0:
@@ -932,11 +955,17 @@ class ExperimentConfig:
             raise ValueError("generation_max_attempts must be at least 1.")
         if self.stagnation_generations < 0:
             raise ValueError("stagnation_generations must be at least 0.")
+        if self.stagnation_mode not in {"population", "best_game_performance"}:
+            raise ValueError("stagnation_mode must be population or best_game_performance.")
+        if self.stagnation_mode == "best_game_performance" and self.evaluation_mode != "self_play":
+            raise ValueError("stagnation_mode best_game_performance requires self_play evaluation.")
         self.reflection_operator_settings.validate()
         if self.tick_limit < 1:
             raise ValueError("tick_limit must be at least 1.")
         if self.execution_mode not in {"mock", "openai"}:
             raise ValueError("execution_mode must be mock or openai.")
+        if self.resume_checkpoint_mode not in {"auto", "candidate", "generation"}:
+            raise ValueError("resume_checkpoint_mode must be auto, candidate, or generation.")
         if self.candidate_java_mode not in CANDIDATE_JAVA_MODES:
             raise ValueError(
                 "candidate_java_mode must be generated_phenotype or inherited_genotype."
@@ -1182,6 +1211,7 @@ class ExperimentConfig:
             "mutation_rate": self.mutation_rate,
             "random_seed": self.random_seed,
             "execution_mode": "mock" if mock else self.execution_mode,
+            "resume_checkpoint_mode": self.resume_checkpoint_mode,
             "reflection_operator_mode": self.reflection_operator_mode.value,
             "strategy_reflection_probability": self.reflection_operator_settings.strategy_probability,
             "prompt_reflection_probability": self.reflection_operator_settings.prompt_probability,
@@ -1216,6 +1246,7 @@ class ExperimentConfig:
                 "self_play_refresh_interval": self.self_play_refresh_interval,
                 "self_play_opponent_library_capacity": self.self_play_opponent_library_capacity,
                 "self_play_pool_policy": self.self_play_pool_policy,
+                "self_play_survivor_policy": self.self_play_survivor_policy,
                 "semantic_probes": {
                     "enabled": self.semantic_probes_enabled,
                     "state_root": str(self.semantic_state_root.resolve()),
@@ -1253,6 +1284,7 @@ class ExperimentConfig:
             "resource_scale": self.resource_scale,
             "unit_material_values": dict(self.unit_material_values),
             "stagnation_generations": self.stagnation_generations,
+            "stagnation_mode": self.stagnation_mode,
         }
         if self.random_seeds:
             mapping["random_seeds"] = list(self.random_seeds)
@@ -1263,6 +1295,10 @@ class ExperimentConfig:
                 mapping["framework"]["weakest_matchup_repair_interval"] = (
                     self.framework_weakest_matchup_repair_interval
                 )
+                if self.framework_weakest_matchup_repair_variant != "full":
+                    mapping["framework"]["weakest_matchup_repair_variant"] = (
+                        self.framework_weakest_matchup_repair_variant
+                    )
             if self.framework_initial_strategy_mode != "authored":
                 mapping["framework"]["initial_strategy_mode"] = self.framework_initial_strategy_mode
             if self.framework_coach_offspring_probability is not None:
@@ -1390,6 +1426,36 @@ class ExperimentConfig:
     @property
     def needs_managed_runtime(self) -> bool:
         return self.needs_llm_runtime and self.active_primary_model.manages_runtime
+
+    def checkpoints_candidates(self, generation: int, *, mock: bool) -> bool:
+        """Select candidate recovery for generations that can issue LLM requests."""
+        if self.resume_checkpoint_mode != "auto":
+            return self.resume_checkpoint_mode == "candidate"
+        if mock:
+            return False
+        if self.java_materialization_mode == "framework_slots":
+            mode = self.framework_evolution_mode
+            if generation == 0:
+                return (
+                    mode in {"llm_coach", "reflection", "option_reflection"}
+                    or self.framework_initial_strategy_mode == "llm_plus_authored"
+                    or self.framework_gpt_initial_candidates > 0
+                    or self.framework_qwen_initial_candidates > 0
+                )
+            interval = self.framework_weakest_matchup_repair_interval
+            return (
+                (mode == "llm_coach" and self.framework_coach_offspring_probability != 0
+                 and (self.framework_coach_offspring_probability is not None or self.mutation_rate > 0))
+                or (interval > 0 and generation % interval == 0)
+                or (mode in {"reflection", "option_reflection"} and generation > 1
+                    and (generation - 1) % self.self_play_refresh_interval == 0)
+            )
+        if generation == 0:
+            return (
+                self.initial_population_mode == "llm_generated_policies"
+                or (self.java_materialization_mode == "llm" and self.candidate_java_mode == "inherited_genotype")
+            )
+        return self.java_materialization_mode == "llm" or self.mutation_rate > 0
 
     @property
     def reflection_operator_settings(self) -> ReflectionOperatorSettings:
@@ -1535,7 +1601,7 @@ def _parse_framework_bundle(
             "bundle_path", "bundle_version", "bundle_sha256", "evolution_mode",
             "coach_offspring_probability", "gpt_initial_candidates", "qwen_initial_candidates", "initial_genomes", "bootstrap_backend", "initial_strategy_mode",
             "bootstrap_scope", "bootstrap_max_attempts", "design_brief", "model",
-            "weakest_matchup_repair_interval",
+            "weakest_matchup_repair_interval", "weakest_matchup_repair_variant",
         })
     )
     if unknown:

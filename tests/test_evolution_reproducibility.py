@@ -16,7 +16,7 @@ from eagle.candidate import Candidate
 from eagle.config import ExperimentConfig
 from eagle.llm import LLMCallLogger
 from eagle.evolution.generation import run_generation_step
-from eagle.evaluation.pipeline import evaluate_population
+from eagle.evaluation.pipeline import evaluate_candidate, evaluate_population
 from eagle.run_artifacts import record_error_memory
 from eagle.evolution.offspring import plan_offspring
 from eagle.evolution.resume import resume_search
@@ -150,6 +150,52 @@ class EvolutionReproducibilityTests(unittest.TestCase):
                         path = run_dir / "archives" / name
                         return path.read_text(encoding="utf-8") if path.is_file() else None
                     self.assertEqual(contents(expected.run_dir), contents(resumed.run_dir))
+
+    def test_candidate_checkpoints_keep_completed_work_across_gen_zero_and_offspring_resume(self):
+        def healthy_gate(_mutation, candidate, _context, **_kwargs):
+            return replace(candidate, metadata={"mutation": {
+                "reflection_status": "success", "revision_required": False, "revision_status": "not_required",
+            }})
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.redirect_stdout(io.StringIO()),
+            patch("eagle.operators.code.CodeReflectionMutation.mutate", autospec=True, side_effect=healthy_gate),
+        ):
+            root = Path(directory)
+            config = replace(
+                self.config(root), generations=1, candidate_java_mode="inherited_genotype",
+                resume_checkpoint_mode="candidate",
+            )
+            expected = run_search(config, mock=True, run_id="candidate-reference")
+            for generation in (0, 1):
+                with self.subTest(generation=generation):
+                    evaluated = []
+
+                    def interrupt_after_one(candidate, **kwargs):
+                        if candidate.generation == generation:
+                            if evaluated:
+                                raise KeyboardInterrupt
+                            evaluated.append(candidate.id)
+                        return evaluate_candidate(candidate, **kwargs)
+
+                    run_dir = config.runs_dir / f"candidate-interrupted-{generation}"
+                    with (
+                        patch("eagle.evaluation.pipeline.evaluate_candidate", side_effect=interrupt_after_one),
+                        self.assertRaises(KeyboardInterrupt),
+                    ):
+                        run_search(config, mock=True, run_id=run_dir.name)
+                    candidate_id, = evaluated
+                    checkpoint = (run_dir / "checkpoints" / f"generation_{generation:04d}"
+                                  / f"evaluated-{candidate_id}.json")
+                    self.assertTrue(checkpoint.is_file())
+                    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+                    self.assertTrue(manifest["resumable"])
+                    self.assertEqual(manifest["latest_generation"], None if generation == 0 else generation - 1)
+                    with patch("eagle.evaluation.pipeline.evaluate_candidate", wraps=evaluate_candidate) as evaluate:
+                        resumed = resume_search(run_dir=run_dir, mock=True)
+                    self.assertNotIn(candidate_id, [call.args[0].id for call in evaluate.call_args_list])
+                    self.assertEqual(evolutionary_state(expected), evolutionary_state(resumed))
 
     def test_resume_preserves_stagnation_stop_generation(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):

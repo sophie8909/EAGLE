@@ -1048,22 +1048,32 @@ class ExperimentLauncherTests(unittest.TestCase):
             self.runtime_manager.return_value.ensure.assert_called_once()
             self.runtime_manager.return_value.stop_owned.assert_called_once_with()
 
-    def test_early_completed_single_resume_ensures_runtime(self):
+    def test_early_completed_single_resume_skips_runtime_with_stop_reason(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             model = root / "model.gguf"
             model.write_bytes(b"model")
             path = self.config(root, "a.yaml", model_name="a", model_path=model)
+            payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+            payload["generations"] = 7
+            path.write_text(yaml.safe_dump(payload), encoding="utf-8")
             run_dir = self.indexed_run(root / "runs" / "a", path, status="complete", mock=False, latest_generation=0)
             config = ExperimentConfig.from_file(path)
             self.assertGreater(config.generations, 0)
-            def resume(_config, **_kwargs):
-                self.runtime_manager.return_value.ensure.assert_called_once()
-                return SearchResult(run_dir, [], None)
-            ExperimentOrchestrator(resume_runner=resume).run(
-                config_path=None, resume_dir=run_dir, skip_final_test=True,
+            orchestrator = ExperimentOrchestrator(
+                resume_runner=lambda *_args, **_kwargs: SearchResult(run_dir, [], None),
             )
+            orchestrator.run(config_path=None, resume_dir=run_dir, skip_final_test=True)
+            self.runtime_manager.return_value.ensure.assert_called_once()
             self.runtime_manager.return_value.stop_owned.assert_called_once_with()
+
+            manifest_path = run_dir / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest.update(latest_generation=5, stop_reason="stagnation_5_generations")
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.runtime_manager.reset_mock()
+            orchestrator.run(config_path=None, resume_dir=run_dir, skip_final_test=True)
+            self.runtime_manager.assert_not_called()
 
     def test_connect_only_skips_manager_with_local_paths(self):
         with tempfile.TemporaryDirectory() as directory:

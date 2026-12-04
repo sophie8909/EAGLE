@@ -77,6 +77,7 @@ def select_next_generation(
     population_size: int,
     rng: random.Random,
     selection_mode: SelectionMode = LEXICASE_SELECTION,
+    self_play_survivor_policy: str = "diversity_control",
 ) -> list[Candidate]:
     """Select a fixed-size generation from parents and offspring jointly.
 
@@ -119,6 +120,8 @@ def select_next_generation(
     available = sorted(completed, key=lambda candidate: candidate.id)
 
     if selection_mode == GAME_PERFORMANCE_SELECTION:
+        if self_play_survivor_policy == "maxsolve":
+            return _select_maxsolve_survivors(available, population_size)
         return _select_scalar_survivors(
             available,
             population_size=population_size,
@@ -145,6 +148,15 @@ def best_candidate(population: list[Candidate]) -> Candidate | None:
             _reporting_game_performance(candidate),
             candidate.id,
         ),
+    )
+
+
+def best_game_performance(population: list[Candidate]) -> float:
+    """Return the highest valid score in an evaluated self-play population."""
+    return max(
+        _game_performance(candidate)
+        for candidate in population
+        if has_completed_evaluation(candidate)
     )
 
 
@@ -191,6 +203,46 @@ def _select_scalar_survivors(
         selected.append(chosen)
         remaining = [candidate for candidate in remaining if candidate.id != chosen.id]
     return selected
+
+
+def _winning_matchups(candidate: Candidate) -> dict[str, float]:
+    """Use complete opponent series to define the cover and its tie-break scores."""
+    matchups = candidate.game_eval_result["opponent_results"]
+    return {
+        row["opponent_id"]: float(row["score"])
+        for row in matchups
+        if row["status"] == "completed" and row["wins"] > row["losses"]
+    }
+
+
+def _select_maxsolve_survivors(available: list[Candidate], population_size: int) -> list[Candidate]:
+    wins = {candidate.id: _winning_matchups(candidate) for candidate in available}
+    uncovered = set().union(*wins.values())
+    selected = []
+    remaining = sorted(available, key=_game_performance, reverse=True)
+    while uncovered and len(selected) < population_size:
+        eligible = [candidate for candidate in remaining if uncovered.intersection(wins[candidate.id])]
+        breadth = max(len(wins[candidate.id]) for candidate in eligible)
+        broadest = [candidate for candidate in eligible if len(wins[candidate.id]) == breadth]
+        # A stable opponent order makes competing matchups comparable on the same case.
+        opponent = min(uncovered.intersection(set().union(*(wins[candidate.id] for candidate in broadest))))
+        best_score = max(wins[candidate.id][opponent] for candidate in broadest if opponent in wins[candidate.id])
+        chosen = min(
+            (candidate for candidate in broadest if wins[candidate.id].get(opponent) == best_score),
+            key=lambda candidate: candidate.id,
+        )
+        selected.append(chosen)
+        uncovered.difference_update(wins[chosen.id])
+        remaining.remove(chosen)
+    selected.extend(remaining[:population_size - len(selected)])
+    return selected
+
+
+def maxsolve_performance_seat(population: list[Candidate]) -> int | None:
+    """Return the last score-filled seat, if coverage left any such seats."""
+    last_wins = _winning_matchups(population[-1])
+    earlier_wins = set().union(*(_winning_matchups(candidate) for candidate in population[:-1]))
+    return len(population) - 1 if earlier_wins.issuperset(last_wins) else None
 
 
 def _top_score_tier(

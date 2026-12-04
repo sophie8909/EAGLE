@@ -53,6 +53,7 @@ RESUME_ARCHIVE_PATHS = (
 
 FRAMEWORK_BUNDLE_ARTIFACT = "framework/bundle.json"
 FRAMEWORK_STARTUP_CHECKPOINT = "framework_frozen"
+CANDIDATE_STARTUP_CHECKPOINT = "candidate_recovery_ready"
 CODEX_BOOTSTRAP_SCHEMA_VERSION = "eagle-codex-gpt-bootstrap-v1"
 
 
@@ -335,7 +336,19 @@ def has_framework_startup_checkpoint(
     return hashlib.sha256(bundle_path.read_bytes()).hexdigest() == expected_digest
 
 
-def initialize_run_manifest(run_dir: Path, *, config: ExperimentConfig) -> None:
+def has_startup_checkpoint(run_dir: Path, *, manifest: dict[str, Any] | None = None) -> bool:
+    manifest = load_manifest(run_dir) if manifest is None else manifest
+    if manifest.get("java_materialization_mode") == "framework_slots":
+        return has_framework_startup_checkpoint(run_dir, manifest=manifest)
+    return (
+        manifest.get("startup_checkpoint") == CANDIDATE_STARTUP_CHECKPOINT
+        and (run_dir / "config.yaml").is_file()
+    )
+
+
+def initialize_run_manifest(
+    run_dir: Path, *, config: ExperimentConfig, candidate_checkpoint_ready: bool = False,
+) -> None:
     for name in (
         "generations", "candidates", "generated_agents", "classes", "archives",
         "llm_logs", "final_test",
@@ -371,12 +384,19 @@ def initialize_run_manifest(run_dir: Path, *, config: ExperimentConfig) -> None:
                 if config.java_materialization_mode == "framework_slots"
                 else None
             ),
+            "framework_weakest_matchup_repair_variant": (
+                config.framework_weakest_matchup_repair_variant
+                if config.java_materialization_mode == "framework_slots"
+                else None
+            ),
             "framework_coach_offspring_probability": config.framework_coach_offspring_probability if config.java_materialization_mode == "framework_slots" else None,
             "framework_initial_strategy_mode": config.framework_initial_strategy_mode if config.java_materialization_mode == "framework_slots" else None,
             "framework_gpt_initial_candidates": config.framework_gpt_initial_candidates if config.java_materialization_mode == "framework_slots" else None,
             "framework_qwen_initial_candidates": config.framework_qwen_initial_candidates if config.java_materialization_mode == "framework_slots" else None,
             "framework_initial_genome_count": config.framework_initial_genome_count if config.java_materialization_mode == "framework_slots" else None,
             "framework_initial_genomes_sha256": config.framework_initial_genomes_sha256 if config.java_materialization_mode == "framework_slots" else None,
+            "self_play_survivor_policy": config.self_play_survivor_policy,
+            "stagnation_mode": config.stagnation_mode,
             "framework_bootstrap_backend": config.framework_bootstrap_backend if config.java_materialization_mode == "framework_slots" else None,
             "framework_bootstrap_scope": config.framework_bootstrap_scope if config.java_materialization_mode == "framework_slots" else None,
             "framework_bootstrap_max_attempts": (
@@ -389,9 +409,11 @@ def initialize_run_manifest(run_dir: Path, *, config: ExperimentConfig) -> None:
             "created_at": utc_now(),
             "status": "initialized",
             "startup_checkpoint": (
-                FRAMEWORK_STARTUP_CHECKPOINT if framework_checkpoint else None
+                FRAMEWORK_STARTUP_CHECKPOINT if framework_checkpoint
+                else CANDIDATE_STARTUP_CHECKPOINT if candidate_checkpoint_ready else None
             ),
-            "resumable": bool(framework_checkpoint),
+            "resumable": framework_checkpoint or candidate_checkpoint_ready,
+            "resume_checkpoint_mode": config.resume_checkpoint_mode,
             "experiment_name": config.experiment_name,
             "model_name": config.active_primary_model.name,
             "generation_model_name": config.resolved_generation_model.name,
@@ -419,7 +441,7 @@ def mark_run_started(run_dir: Path, *, pid: int | None = None) -> None:
 
 
 def mark_run_interrupted(run_dir: Path) -> None:
-    """Mark a run resumable from a generation or frozen-framework checkpoint."""
+    """Mark a run resumable from its committed generation or startup state."""
 
     manifest = load_manifest(run_dir)
     if manifest.get("status") == "complete":
@@ -429,7 +451,7 @@ def mark_run_interrupted(run_dir: Path) -> None:
         status="interrupted",
         resumable=(
             completed is not None
-            or has_framework_startup_checkpoint(run_dir, manifest=manifest)
+            or has_startup_checkpoint(run_dir, manifest=manifest)
         ),
         interrupted_at=utc_now(),
         updated_at=utc_now(),
@@ -448,7 +470,7 @@ def mark_run_failed(run_dir: Path, error: BaseException) -> None:
         status="failed",
         resumable=(
             completed is not None
-            or has_framework_startup_checkpoint(run_dir, manifest=manifest)
+            or has_startup_checkpoint(run_dir, manifest=manifest)
         ),
         failure_type=type(error).__name__,
         failure_reason=str(error) or type(error).__name__,
@@ -539,6 +561,7 @@ def record_generation(
     diversity: dict[str, Any] | None = None,
     aos: dict[str, Any] | None = None,
     stagnation_count: int = 0,
+    stagnation_best_game_performance: float | None = None,
 ) -> None:
     """Record the surviving population after selection exactly once."""
     metrics = generation_metrics(generation, population, diversity=diversity)
@@ -579,6 +602,8 @@ def record_generation(
             "generation": generation,
         },
     }
+    if stagnation_best_game_performance is not None:
+        snapshot["stagnation_best_game_performance"] = stagnation_best_game_performance
     generations_dir = run_dir / "generations"
     generations_dir.mkdir(parents=True, exist_ok=True)
     policy_index_path = generations_dir / f"generation_{generation:04d}_policies.jsonl"
@@ -653,7 +678,7 @@ def finalize_run(run_dir: Path, population: list[Candidate], *, stop_reason: str
             status="failed",
             resumable=(
                 manifest.get("latest_generation") is not None
-                or has_framework_startup_checkpoint(run_dir, manifest=manifest)
+                or has_startup_checkpoint(run_dir, manifest=manifest)
             ),
             stop_reason=stop_reason or "all_candidates_failed",
             failure_type="population_failure",

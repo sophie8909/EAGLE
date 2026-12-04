@@ -95,6 +95,9 @@ The CLI and `/api/analysis/export` write `results/<experiment-id>/`. Review and
 commit that package to share it. The `runs/` tree stays local and is ignored by
 Git. It retains execution evidence for resume, inspection and re-export.
 
+`wmr-lite-dc` and `wmr-lite-maxsolve` refresh their named result packages after
+each successful final-test job. The packages accumulate completed seeds.
+
 Each result package contains a `manifest.json`, CSV tables (`points`,
 `aggregates`, `deltas`, `opponents`, `fixed_coverage`) and PNG charts. The v2
 manifest holds metadata, file locations, column types and table hashes.
