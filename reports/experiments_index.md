@@ -1,6 +1,6 @@
 # EAGLE 實驗總索引
 
-## 2026-11-30 現況（台北時間）
+## 2026-12-02 現況（台北時間）
 
 本次盤點依據 Git 內的 `results/`、本 checkout 可讀的 `runs/` 和歷史報告。終測是選定代表候選的固定對手成績。跨世代固定評估則是在指定世代評估整個族群。兩項各有自己的完成狀態。
 
@@ -10,12 +10,12 @@
 |---|---|---:|---:|---:|---:|
 | [1114｜10 Qwen 初始＋純 EA](../results/1114_qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 600 | 1656／37／1307 | 55.20% | 13.24 |
 | [1122｜1 GPT＋9 Qwen 初始＋純 EA](../results/1122_1gpt_9qwen_gen0_local_evolution_50x10_seed8_12/manifest.json) | 8–12／G50 | 300 | 836／71／593 | 55.73% | 17.28 |
-| [1122-WMR｜每 5 代補強最弱對局](../results/1122-wmr/README.md) | 8–10／G50 | 300 | 549／51／300 | 61.00% | 29.22 |
+| [1122-WMR｜每 5 代補強最弱對局](../results/1122-wmr/README.md) | 8–12／G50 | 300 | 887／67／546 | 59.13% | 24.38 |
 | [單一 GPT baseline](../results/gpt_baseline_gen0/README.md) | 8／G0 | 600 | 265／10／325 | 44.17% | −9.51 |
 
 1114、1122 各有五個 seeds 完成搜尋、終測與跨世代固定評估。兩組終測場次和評估協定不同，上表呈現各自的結果，正式配對比較需要同一套協定。單一 GPT baseline 只有 seed 8 的 G0 單點。發布的 seed 8 已分別選用 1114 的 11/21 WSL 重跑與 1122 的 11/23 完整重跑。[結果包與 GUI 說明](../results/README.md)
 
-1122-WMR 的 seeds 8–10 各完成 110 筆跨世代固定評估。實驗設定涵蓋 seeds 8–12，目前缺少兩個 WMR seeds 的來源結果。[WMR 設定](../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml)
+1122-WMR 於 12/02 補齊 seeds 11、12。五個 seeds 各完成 110 筆跨世代固定評估，共 550 筆，零錯誤。[WMR 設定](../configs/experiments/1122_wmr_1gpt_9qwen_50x10_seed8_12.yaml)
 
 ### Original 與 Diversity control
 

@@ -17,7 +17,7 @@
   },
   "tables": {
     "points": {
-      "sha256": "f6678ea8525faa7c88c5edb38c1ba8bdfa96b60e990dfc0da12f4f6611a4fd19",
+      "sha256": "7824ca02243de88b99bc829be634afda45b515c41452d4eeb969946955c6d78d",
       "types": {
         "birth_generation": "integer",
         "context_generation": "integer",
@@ -30,7 +30,7 @@
       }
     },
     "opponents": {
-      "sha256": "a2c87795e70347653118d452fa9c25ce7ade950aad1c27f576e1cde178ddc26e",
+      "sha256": "f0302fc19613b31d9d4ac2fe3395361c37710bdb959a9dbc7e97a2095193599c",
       "types": {
         "counted": "integer",
         "draws": "integer",
@@ -50,7 +50,7 @@
       }
     },
     "fixed_coverage": {
-      "sha256": "36ad336d00e29defd4d1d904e2d9f56982200b0741071323aeaa56eb1cd8f55c",
+      "sha256": "c1aeba63bc1a486fdabbfe17ec19e946a18b457379ec4b3dbfaaba8d23d4d8b6",
       "types": {
         "coverage": "json",
         "generation": "integer",
@@ -100,6 +100,40 @@
         "label": "1122-WMR",
         "seed": 10,
         "run_id": "20261125_204253_926458",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
+      },
+      {
+        "experiment": "1122-wmr",
+        "treatment": "weakest_matchup_repair",
+        "label": "1122-WMR",
+        "seed": 11,
+        "run_id": "20261130_131128_988206",
+        "status": "complete",
+        "latest_generation": 50,
+        "planned_generation": 50,
+        "indexed": false,
+        "replicate_index": null,
+        "availability": {
+          "committed_generation": true,
+          "fixed": true,
+          "final": true
+        }
+      },
+      {
+        "experiment": "1122-wmr",
+        "treatment": "weakest_matchup_repair",
+        "label": "1122-WMR",
+        "seed": 12,
+        "run_id": "20261201_133816_451624",
         "status": "complete",
         "latest_generation": 50,
         "planned_generation": 50,
@@ -467,10 +501,48 @@
           "map_3_basesWorkers24x24:mid:p0",
           "map_3_basesWorkers24x24:late:p0"
         ]
+      },
+      "514de2819f5e48ec69bc5be7b3d59195b57c22319a25b725d47511876b9fa189": {
+        "definition": "eagle-semantic-distance-pair-v1",
+        "distance": "normalized Hamming",
+        "dataset_id": "semantic-probes-647909c24f554ae5",
+        "dataset_sha256": "a405f9d429a1a6cc953889265836e7fe9b7c2b59125b3a83b383a70012f38549",
+        "normalization_version": "microrts-player-action-v1",
+        "probe_ids": [
+          "map_1_basesWorkers8x8:early:p0",
+          "map_1_basesWorkers8x8:mid:p0",
+          "map_1_basesWorkers8x8:late:p0",
+          "map_2_basesWorkers16x16:early:p0",
+          "map_2_basesWorkers16x16:mid:p0",
+          "map_2_basesWorkers16x16:late:p0",
+          "map_3_basesWorkers24x24:early:p0",
+          "map_3_basesWorkers24x24:mid:p0",
+          "map_3_basesWorkers24x24:late:p0"
+        ]
+      },
+      "bf168064621537a45b962533bf1c97a3c81148bddbb1a8eb558e06dbb58ed508": {
+        "definition": "eagle-semantic-distance-pair-v1",
+        "distance": "normalized Hamming",
+        "dataset_id": "semantic-probes-d1f21089ac4baf6c",
+        "dataset_sha256": "4be77dd35cbc07deaf461a9e81494112daaf8bcff998b2d6f277746e085df2b2",
+        "normalization_version": "microrts-player-action-v1",
+        "probe_ids": [
+          "map_1_basesWorkers8x8:early:p0",
+          "map_1_basesWorkers8x8:mid:p0",
+          "map_1_basesWorkers8x8:late:p0",
+          "map_2_basesWorkers16x16:early:p0",
+          "map_2_basesWorkers16x16:mid:p0",
+          "map_2_basesWorkers16x16:late:p0",
+          "map_3_basesWorkers24x24:early:p0",
+          "map_3_basesWorkers24x24:mid:p0",
+          "map_3_basesWorkers24x24:late:p0"
+        ]
       }
     },
     "issues": [
-      "WMR seeds 11 and 12 are absent from the available source runs."
+      "diversity/maximum: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
+      "diversity/mean: incompatible recorded definitions differ in dataset_id, dataset_sha256.",
+      "diversity/minimum: incompatible recorded definitions differ in dataset_id, dataset_sha256."
     ],
     "fixed_opponents": [
       "allinbot",
